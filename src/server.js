@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { version: PKG_VERSION } = require('../package.json');
 const {
   DEFAULT_DATA_DIR,
   runLiveScan,
@@ -66,7 +67,7 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
     const url = new URL(req.url, `http://${host}:${port}`);
 
     if (url.pathname === '/api/health') {
-      sendJson(res, 200, { ok: true, name: 'agent-ledger', version: '0.1.0', mode: demo ? 'demo' : 'live', port });
+      sendJson(res, 200, { ok: true, name: 'agent-ledger', version: PKG_VERSION, mode: demo ? 'demo' : 'live', port });
       return;
     }
 

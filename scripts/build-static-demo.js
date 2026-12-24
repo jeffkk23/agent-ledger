@@ -44,11 +44,16 @@ function buildStandaloneHtml() {
   // Safely escape closing </script> tags in JSON
   const safeJson = JSON.stringify(bundle).replace(/<\//g, '<\\/');
 
+  const cssRe = /<link\s+rel="stylesheet"\s+href="\.\/styles\.css"\s*\/?>/;
+  const scriptRe = /<script\s+src="\.\/card-export\.js"><\/script>\s*<script\s+src="\.\/app\.js"><\/script>/;
+  if (!cssRe.test(html)) throw new Error('Failed to inline styles.css into HTML');
+  if (!scriptRe.test(html)) throw new Error('Failed to inline JS bundles into HTML');
+
   return html
-    .replace('<link rel="stylesheet" href="./styles.css" />', `<style>\n${css}\n</style>`)
+    .replace(cssRe, () => `<style>\n${css}\n</style>`)
     .replace(
-      '<script src="./card-export.js"></script>\n  <script src="./app.js"></script>',
-      `<script>\nwindow.__STATIC_DEMO_BUNDLE__ = ${safeJson};\n</script>\n<script>\n${cardJs}\n</script>\n<script>\n${appJs}\n</script>`
+      scriptRe,
+      () => `<script>\nwindow.__STATIC_DEMO_BUNDLE__ = ${safeJson};\n</script>\n<script>\n${cardJs}\n</script>\n<script>\n${appJs}\n</script>`
     );
 }
 
