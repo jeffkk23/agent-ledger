@@ -11,7 +11,7 @@ const { normalizeLmStudioUsage } = require('../src/providers/local-llm');
 const { loadLedger, saveLedger, upsertSessionMonotonic, loadConfig, saveConfig } = require('../src/core/ledger');
 const { deriveProjectName, sanitizeShortTitle } = require('../src/core/utils');
 const { buildReport } = require('../src/core/analytics');
-const { runDemoReport } = require('../src/index');
+const { runDemoReport, isValidSshTarget, isValidHubUrl, buildStrictPublishPayload } = require('../src/index');
 const { computeTopPercent, COUNTRIES } = require('../src/core/leaderboard');
 const { renderAsciiReceipt } = require('../src/core/ascii-card');
 const { buildStandaloneHtml } = require('../scripts/build-static-demo');
@@ -107,7 +107,7 @@ test('Empty session set builds valid zero-crash report', () => {
   assert.equal(report.leaderboard.global.userTopPct, 100);
 });
 
-test('Global & Country leaderboard percentiles are strictly monotonic and respect selected country', () => {
+test('Global & Country leaderboard percentiles are strictly monotonic and contain ZERO fabricated users', () => {
   const pLow = computeTopPercent(50, 145, 820);
   const pMid = computeTopPercent(300, 145, 820);
   const pHigh = computeTopPercent(1500, 145, 820);
@@ -116,21 +116,49 @@ test('Global & Country leaderboard percentiles are strictly monotonic and respec
   const us = runDemoReport({ preset: 'power', country: 'US' });
   const cn = runDemoReport({ preset: 'power', country: 'CN' });
   const jp = runDemoReport({ preset: 'power', country: 'JP' });
-  assert.equal(us.leaderboard.country.code, 'US');
-  assert.equal(cn.leaderboard.country.code, 'CN');
-  assert.equal(jp.leaderboard.country.code, 'JP');
+  assert.equal(us.leaderboard.dataSource, 'offline_reference_curve');
+  assert.equal(us.leaderboard.country.liveRows.length, 0);
+  assert.equal(us.leaderboard.global.liveRows.length, 0);
+  assert.equal(us.leaderboard.country.milestones.length, 5);
   assert.equal(us.leaderboard.countries.length, COUNTRIES.length);
-  assert.ok(cn.leaderboard.country.rows.some(r => r.isUser));
-  // Japan has lower median than China, so the same tokens rank better (smaller top%) in JP than CN
   assert.ok(jp.leaderboard.country.userTopPct <= cn.leaderboard.country.userTopPct);
 });
 
-test('Terminal ASCII receipt renders ROI and Global/Country ranks cleanly', () => {
+test('Terminal ASCII receipt renders ROI and honest Global/Country scales cleanly', () => {
   const report = runDemoReport({ preset: 'power', country: 'CN' });
   const card = renderAsciiReceipt(report);
   assert.ok(card.includes('AGENT LEDGER'));
-  assert.ok(card.includes('Global Rank (30d)'));
-  assert.ok(card.includes('Country (CN) Rank'));
+  assert.ok(card.includes('Global Benchmark (30d)'));
+  assert.ok(card.includes('Country (CN) Scale'));
+});
+
+test('SSH target & Hub URL validators block command injection and unsafe schemes', () => {
+  assert.equal(isValidSshTarget('mac-studio'), true);
+  assert.equal(isValidSshTarget('dev@10.0.0.12'), true);
+  assert.equal(isValidSshTarget('-oProxyCommand=evil'), false);
+  assert.equal(isValidSshTarget('host; rm -rf /'), false);
+  assert.equal(isValidSshTarget('host $(whoami)'), false);
+
+  assert.equal(isValidHubUrl('https://hub.example.workers.dev'), true);
+  assert.equal(isValidHubUrl('http://127.0.0.1:8787'), true);
+  assert.equal(isValidHubUrl('http://evil.com'), false);
+  assert.equal(isValidHubUrl('javascript:alert(1)'), false);
+});
+
+test('Strict publish payload strips all sensitive fields and keeps only 7 anonymous keys', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'al-pub-'));
+  try {
+    const report = runDemoReport({ preset: 'power', country: 'SG' });
+    const payload = buildStrictPublishPayload(report, { dataDir: tmpDir, handle: 'Bad Handle!@#', country: 'sg' });
+    assert.deepEqual(Object.keys(payload).sort(), [
+      'country', 'deviceHash', 'handle', 'localOffloadPct7d', 'paybackMultiple', 'primaryStack', 'tokens30dM',
+    ]);
+    assert.equal(payload.country, 'SG');
+    assert.equal(payload.handle, 'BadHandle');
+    assert.ok(/^[a-f0-9]{48}$/.test(payload.deviceHash));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('Standalone static HTML demo bundle builds self-contained with all presets', () => {
@@ -138,5 +166,80 @@ test('Standalone static HTML demo bundle builds self-contained with all presets'
   assert.ok(html.includes('window.__STATIC_DEMO_BUNDLE__'));
   assert.ok(html.includes('AgentLedgerCard'));
   assert.ok(!html.includes('href="./styles.css"'));
-  assert.ok(html.length > 100_000);
+  assert.ok(!html.includes('kernel-weaver'), 'Must not contain fabricated handles');
+  assert.ok(html.length > 80_000);
+});
+
+test('Regression: Subscription payback ONLY counts actively subscribed platforms (never mixes PAYG/unsubscribed)', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const report = buildReport({
+    sessions: [
+      {
+        platform: 'codex',
+        project: 'app',
+        title: 'Codex PAYG work',
+        rows: [{ date: today, model: 'gpt-5', input: 10_000_000, cacheRead: 0, cacheWrite: 0, output: 5_000_000, net: 15_000_000, total: 15_000_000, turns: 10, hasExactNet: true }],
+      },
+    ],
+    quotas: [],
+    config: { subscriptions: { claude: 'pro', codex: 'api', antigravity: 'none', cursor: 'none' } },
+    mode: 'live',
+  });
+  // Claude Pro ($20) has $0 usage -> payback MUST be 0.0, NOT inflated by Codex PAYG spend!
+  assert.equal(report.summary.monthlySubscriptionUsd, 20);
+  assert.equal(report.summary.subscribedApiEquivUsd30d, 0);
+  assert.equal(report.summary.paybackMultiple, 0);
+});
+
+test('Regression: Ollama regex does NOT double-count prompt_eval_count as eval_count', () => {
+  const line = '2026-12-24T10:00:00Z model=qwen3 prompt_eval_count=100 eval_count=7';
+  const pM = line.match(/prompt_eval_count[=:]\s*(\d+)/);
+  const eM = line.match(/(?<![a-zA-Z0-9_])eval_count[=:]\s*(\d+)/);
+  assert.equal(Number(pM[1]), 100);
+  assert.equal(Number(eM[1]), 7);
+});
+
+test('Regression: P99 milestone is mathematically consistent with Top 1.0% & preview matches 7 publish keys', () => {
+  const r = runDemoReport({ preset: 'power', country: 'US' });
+  const p99 = r.leaderboard.country.milestones.find(m => m.key === 'P99');
+  const pctAtP99 = computeTopPercent(p99.tokens30dM, r.leaderboard.country.median30dM, r.leaderboard.country.p90M);
+  assert.ok(pctAtP99 >= 0.9 && pctAtP99 <= 1.1, `Expected P99 ~= 1.0%, got ${pctAtP99}%`);
+  assert.equal(Object.keys(r.leaderboard.optInPayloadPreview).length, 7);
+  assert.ok('deviceHash' in r.leaderboard.optInPayloadPreview);
+});
+
+test('Regression: Rotation-safe monotonic ledger preserves prior dates when log rotates', () => {
+  const ledger = { version: 1, sessions: {} };
+  upsertSessionMonotonic(ledger, 'local::ollama', {
+    platform: 'local',
+    project: 'Local',
+    title: 'Ollama',
+    rows: [{ date: '2026-12-20', model: 'qwen', total: 1000, net: 1000 }],
+  });
+  upsertSessionMonotonic(ledger, 'local::ollama', {
+    platform: 'local',
+    project: 'Local',
+    title: 'Ollama',
+    rows: [{ date: '2026-12-24', model: 'qwen', total: 200, net: 200 }],
+  });
+  assert.equal(ledger.sessions['local::ollama'].rows.length, 2);
+  const sum = ledger.sessions['local::ollama'].rows.reduce((a, r) => a + r.total, 0);
+  assert.equal(sum, 1200);
+});
+
+test('Regression: Old sessions (>30d ago) never trigger monthly runaway savings prescriptions', () => {
+  const report = buildReport({
+    sessions: [
+      {
+        platform: 'claude',
+        project: 'legacy',
+        title: 'Old 2020 session',
+        rows: [{ date: '2020-01-01', model: 'Claude Opus 4', input: 5_000_000, cacheRead: 0, cacheWrite: 0, output: 1_000_000, net: 6_000_000, total: 6_000_000, turns: 50, hasExactNet: true }],
+      },
+    ],
+    quotas: [],
+    config: { subscriptions: { claude: 'none', codex: 'none', antigravity: 'none', cursor: 'none' } },
+    mode: 'live',
+  });
+  assert.equal(report.doctor.prescriptions.some(p => p.code === 'RUNAWAY_SESSION'), false);
 });

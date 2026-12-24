@@ -26,22 +26,22 @@ a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .shell { max-width: 1360px; margin: 0 auto; padding: 24px 24px 48px; }
 
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
 }
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 10px; background: var(--ink); color: #fff;
-  display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: 0.04em; font-family: var(--mono);
+  width: 36px; height: 36px; border-radius: 10px; background: var(--ink); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 13.5px; letter-spacing: 0.04em; font-family: var(--mono);
 }
-.brand-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+.brand-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
 .ver { font-size: 11px; font-weight: 600; font-family: var(--mono); color: var(--muted); background: #eaeef4; padding: 2px 6px; border-radius: 6px; }
-.brand-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.brand-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
 
-.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .ctrl-select, .ctrl-btn {
-  height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
-  color: var(--ink); font-size: 13px; font-weight: 500; padding: 0 11px; cursor: pointer;
+  height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-size: 12.5px; font-weight: 500; padding: 0 10px; cursor: pointer;
   transition: border-color .15s, background .15s;
 }
 .ctrl-select:hover, .ctrl-btn:hover { border-color: #94a3b8; }
@@ -114,6 +114,35 @@ tr.row-you td { font-weight: 700; border-top: 1px solid #bfdbfe; border-bottom: 
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   font-size: 12px; color: var(--muted);
 }
+
+/* Honest Benchmark Scale & Live Hub */
+.scale-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.milestone {
+  border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: #fafbfc;
+}
+.milestone.passed { border-color: #86efac; background: #f0fdf4; }
+.milestone-k { font-size: 11px; font-weight: 700; font-family: var(--mono); color: var(--muted); }
+.milestone.passed .milestone-k { color: var(--green); }
+.milestone-v { font-size: 18px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.milestone-s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.hub-box {
+  border: 1px dashed #cbd5e1; border-radius: 10px; padding: 16px 18px; background: #f8fafc;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.hub-box code { font-family: var(--mono); background: #e2e8f0; padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+.remote-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ctrl-input {
+  height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff;
+  color: var(--ink); font-size: 13px; padding: 0 12px; min-width: 260px; flex: 1; font-family: var(--mono);
+}
+.remote-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.remote-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: #fafbfc; font-size: 12.5px; font-family: var(--mono);
+}
+.remote-chip button { border: none; background: transparent; cursor: pointer; color: var(--muted); font-weight: 700; }
+@media (max-width: 960px) { .scale-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .pill {
   font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;

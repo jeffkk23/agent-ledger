@@ -1,7 +1,7 @@
 {
   "name": "agent-ledger",
-  "version": "0.2.0",
-  "description": "Local-first AI token ledger, subscription ROI auditor, waste doctor, and global/country leaderboard for Claude Code, Codex, Antigravity/Gemini, Cursor, OpenCode, LM Studio, and Ollama.",
+  "version": "0.3.0",
+  "description": "Local-first AI token ledger, subscription ROI auditor, waste doctor, and honest global/15-country benchmark for Claude Code, Codex, Antigravity/Gemini, Cursor, Cline, Roo Code, Gemini CLI, OpenCode, LM Studio, Ollama, and remote SSH GPU nodes.",
   "license": "MIT",
   "author": "Jeff Feng <https://github.com/jeffkk23>",
   "homepage": "https://github.com/jeffkk23/agent-ledger",
@@ -42,6 +42,8 @@
     "bin/",
     "src/",
     "web/",
+    "worker/",
+    "docs/ROADMAP.md",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"

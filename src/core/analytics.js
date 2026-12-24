@@ -19,7 +19,7 @@ const { buildLeaderboard } = require('./leaderboard');
  * 4. Automatic Repo / Project Cost Attribution
  * 5. Daily trends, 24h rhythm, and coding streak
  */
-function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey = null }) {
+function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey = null, liveHubData = null, remoteStatuses = [] }) {
   const nowMs = Date.now();
   const today = toLocalDate(nowMs);
   const currentMonth = today.slice(0, 7);
@@ -173,8 +173,9 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     }
   }
 
-  // 1. Subscription ROI & Idle Audit
+  // 1. Subscription Payback Audit (ONLY counts API-equivalent value from actively subscribed plans!)
   let monthlySubTotal = 0;
+  let subscribedApiValue30d = 0;
   const subAudits = [];
   for (const cat of SUBSCRIPTION_CATALOG) {
     const tierKey = subscriptions[cat.provider] || 'none';
@@ -183,7 +184,10 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     const valueMonth = plat ? plat.apiEquivUsdMonth : 0;
     const value30d = plat ? plat.apiEquivUsd30d : 0;
     const effectiveValue = Math.max(valueMonth, value30d); // fair 30d view early in month
-    if (tier.monthlyUsd > 0) monthlySubTotal += tier.monthlyUsd;
+    if (tier.monthlyUsd > 0) {
+      monthlySubTotal += tier.monthlyUsd;
+      subscribedApiValue30d += effectiveValue;
+    }
 
     let status = 'unsubscribed';
     let paybackX = null;
@@ -211,7 +215,8 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
   }
 
   const effectiveCloud30d = Math.max(apiEquivMonth, apiEquiv30d);
-  const totalPaybackX = monthlySubTotal > 0 ? Math.round((effectiveCloud30d / monthlySubTotal) * 10) / 10 : null;
+  // Strict apples-to-apples payback: only subscribed plan value divided by subscribed monthly fee
+  const totalPaybackX = monthlySubTotal > 0 ? Math.round((subscribedApiValue30d / monthlySubTotal) * 10) / 10 : null;
 
   // Weighted weekly quota utilization (weighted by monthly subscription dollars)
   let wNum = 0, wDen = 0;
@@ -248,25 +253,28 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     estimatedAvoidableUsd30d = round2((promptPool30 * gapFraction * 3.5) / 1e6);
   }
 
+  const hasAnyPayg = subAudits.some(sa => sa.status === 'payg');
   const prescriptions = [];
   for (const sa of subAudits) {
     if (sa.status === 'idle') {
       prescriptions.push({
         severity: 'high',
         code: 'IDLE_SUBSCRIPTION',
+        savingType: 'cash',
         provider: sa.provider,
         savingsMonthlyUsd: sa.monthlyUsd,
-        en: `${sa.name} (${sa.tierLabel}) generated only $${sa.apiValue30d} API value in 30d (${sa.paybackX}x). Downgrade or cancel to save up to $${sa.monthlyUsd}/mo.`,
-        zh: `${sa.name}（${sa.tierLabel}）近 30 天仅跑出 $${sa.apiValue30d} 等效 API 价值（${sa.paybackX}x），明显吃灰，降档或退订每月可省最高 $${sa.monthlyUsd}。`,
+        en: `${sa.name} (${sa.tierLabel}) generated only $${sa.apiValue30d} API value in 30d (${sa.paybackX}x). Downgrade or cancel to save $${sa.monthlyUsd}/mo in real cash.`,
+        zh: `${sa.name}（${sa.tierLabel}）近 30 天仅跑出 $${sa.apiValue30d} 等效 API 价值（${sa.paybackX}x），明显吃灰，降档或退订每月可直接省真金白银 $${sa.monthlyUsd}。`,
       });
     } else if (sa.status === 'underused') {
       prescriptions.push({
         severity: 'medium',
         code: 'UNDERUSED_SUBSCRIPTION',
+        savingType: 'cash',
         provider: sa.provider,
         savingsMonthlyUsd: Math.round(sa.monthlyUsd * 0.5),
-        en: `${sa.name} is at ${sa.paybackX}x payback ($${sa.apiValue30d} vs $${sa.monthlyUsd}/mo). Shift routine tasks here before hitting limits on pricier plans.`,
-        zh: `${sa.name} 当前回本仅 ${sa.paybackX}x（近 30 天 $${sa.apiValue30d} 对比月费 $${sa.monthlyUsd}），建议把日常任务分流过来吃满额度，或考虑降档。`,
+        en: `${sa.name} is at ${sa.paybackX}x payback ($${sa.apiValue30d} vs $${sa.monthlyUsd}/mo). Shift routine tasks here or step down one tier.`,
+        zh: `${sa.name} 当前回本仅 ${sa.paybackX}x（近 30 天 $${sa.apiValue30d} 对比月费 $${sa.monthlyUsd}），建议把日常任务分流过来吃满额度，或降一档省月费。`,
       });
     }
   }
@@ -275,14 +283,19 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     prescriptions.push({
       severity: 'high',
       code: 'LOW_CACHE_HIT',
+      savingType: hasAnyPayg ? 'cash' : 'quota',
       savingsMonthlyUsd: estimatedAvoidableUsd30d,
-      en: `30-day prompt cache hit rate is ${cacheHit30Pct}% (Grade ${cacheGrade}). Avoid resetting system prompts mid-session and compact long threads early (~$${estimatedAvoidableUsd30d}/mo avoidable burn).`,
-      zh: `近 30 天缓存命中率仅 ${cacheHit30Pct}%（评级 ${cacheGrade}）。频繁换上下文或超长会话未压缩会导致重复按全价计费（约 $${estimatedAvoidableUsd30d}/月可省空间）。`,
+      en: hasAnyPayg
+        ? `30-day prompt cache hit rate is ${cacheHit30Pct}% (Grade ${cacheGrade}). Compact long threads earlier to save ~$${estimatedAvoidableUsd30d}/mo in API spend.`
+        : `30-day prompt cache hit rate is ${cacheHit30Pct}% (Grade ${cacheGrade}). Compact long threads earlier to reclaim ~$${estimatedAvoidableUsd30d}/mo of API-equivalent quota headroom (extends 5h/weekly limits).`,
+      zh: hasAnyPayg
+        ? `近 30 天缓存命中率仅 ${cacheHit30Pct}%（评级 ${cacheGrade}）。尽早压缩长对话可直接少花约 $${estimatedAvoidableUsd30d}/月 API 费用。`
+        : `近 30 天缓存命中率仅 ${cacheHit30Pct}%（评级 ${cacheGrade}）。包月下虽不额外扣现金，但白白浪费了约 $${estimatedAvoidableUsd30d}/月等效算力配额，尽早 /compact 可显著拉长 5h/周额续航。`,
     });
   }
 
   const runaway = sessionAudits
-    .filter(s => s.usd >= 8 && s.cacheHitPct < 50)
+    .filter(s => s.lastDate >= cutoff30 && s.usd >= 8 && s.cacheHitPct < 50)
     .sort((a, b) => b.wasteScore - a.wasteScore)
     .slice(0, 3);
   if (runaway.length > 0) {
@@ -290,9 +303,11 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     prescriptions.push({
       severity: 'medium',
       code: 'RUNAWAY_SESSION',
+      savingType: hasAnyPayg ? 'cash' : 'quota',
       savingsMonthlyUsd: round2(top.usd * 0.5),
-      en: `Biggest leak: "${top.title}" (${top.project}) burned $${top.usd} with only ${top.cacheHitPct}% cache hit across ${top.turns} turns. Split long debug sessions sooner.`,
-      zh: `最大漏水会话：「${top.title}」（${top.project}）单次烧掉 $${top.usd}，${top.turns} 轮对话缓存命中率仅 ${top.cacheHitPct}%，建议长调试尽早 /compact 或重开会话。`,
+      sessionRef: { title: top.title, project: top.project, usd: top.usd, cacheHitPct: top.cacheHitPct, turns: top.turns },
+      en: `Recent 30d leak: "${top.title}" (${top.project}) burned $${top.usd} API-equiv with only ${top.cacheHitPct}% cache hit across ${top.turns} turns. Split long debug loops sooner.`,
+      zh: `近 30 天最大漏水会话：「${top.title}」（${top.project}）单次烧掉 $${top.usd} 等效算力，${top.turns} 轮对话缓存命中率仅 ${top.cacheHitPct}%，建议长调试尽早 /compact 或重开会话。`,
     });
   }
 
@@ -301,9 +316,10 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     prescriptions.push({
       severity: 'low',
       code: 'LOCAL_OFFLOAD_OPPORTUNITY',
+      savingType: hasAnyPayg ? 'cash' : 'quota',
       savingsMonthlyUsd: round2(effectiveCloud30d * 0.2),
-      en: `Local LLM offload is ${localOffloadPct7d}%. Routing batch summaries, linting, or tagging to Ollama / LM Studio can shave ~20% off cloud burn.`,
-      zh: `近 7 天本地模型分流仅 ${localOffloadPct7d}%。把批量摘要、清洗或标注分流到 Ollama / LM Studio，通常可直接卸掉 ~20% 云端消耗。`,
+      en: `Local LLM offload is ${localOffloadPct7d}%. Routing batch summaries, linting, or tagging to Ollama / LM Studio can offload ~20% of cloud burn.`,
+      zh: `近 7 天本地模型分流仅 ${localOffloadPct7d}%。把批量摘要、清洗或标注分流到 Ollama / LM Studio，通常可直接卸掉 ~20% 云端算力消耗。`,
     });
   }
 
@@ -311,6 +327,7 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     prescriptions.push({
       severity: 'ok',
       code: 'OPTIMAL',
+      savingType: 'none',
       savingsMonthlyUsd: 0,
       en: `Clean ledger: healthy cache efficiency (${cacheHit30Pct ?? '—'}%) and well-balanced subscriptions. Keep riding the ROI wave.`,
       zh: `账本非常健康：缓存效率优良（${cacheHit30Pct ?? '—'}%），订阅性价比均衡，当前没有明显浪费点。`,
@@ -352,6 +369,7 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     apiEquivUsd30d: round2(apiEquiv30d),
     apiEquivUsdToday: round2(apiEquivToday),
     monthlySubscriptionUsd: monthlySubTotal,
+    subscribedApiEquivUsd30d: round2(subscribedApiValue30d),
     paybackMultiple: totalPaybackX,
     weightedWeeklyUtilPct,
     localSavedUsdAll: round2(localSavedAll),
@@ -365,17 +383,21 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     summary,
     platforms: activePlatforms,
     config,
+    liveHubData,
   });
 
   return {
     meta: {
-      version: '0.2.0',
+      version: '0.3.0',
       mode,
       presetKey,
       generatedAt: new Date(nowMs).toISOString(),
       today,
       currentMonth,
       sessionCount: (sessions || []).length,
+      remoteStatuses,
+      remoteHosts: (config && config.remoteHosts) || [],
+      leaderboardHubUrl: (config && config.leaderboardHubUrl) || '',
     },
     summary,
     leaderboard,

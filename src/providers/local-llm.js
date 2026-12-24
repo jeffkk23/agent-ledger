@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { HOME, toLocalDate, walkFiles, mergeRows } = require('../core/utils');
+const { HOME, toLocalDate, walkFiles, forEachLineSync, mergeRows } = require('../core/utils');
 const { upsertSessionMonotonic } = require('../core/ledger');
 
 const SCHEMA_VER = 1;
@@ -51,16 +51,13 @@ function scanLmStudio(ledger) {
         continue;
       }
 
-      let raw;
-      try { raw = fs.readFileSync(file, 'utf8'); } catch { continue; }
       const rows = [];
       const hours = new Array(24).fill(0);
       let lastDate = toLocalDate(st.mtimeMs);
       let lastHour = 12;
       let lastModel = 'LM Studio Local';
 
-      for (const line of raw.split(/\r?\n/)) {
-        if (!line) continue;
+      forEachLineSync(file, line => {
         const tsM = line.match(RE_TS);
         if (tsM) {
           lastDate = tsM[1];
@@ -71,14 +68,14 @@ function scanLmStudio(ledger) {
 
         const ptM = line.match(RE_PT) || line.match(RE_IT);
         const ctM = line.match(RE_CT) || line.match(RE_OT);
-        if (!ptM && !ctM) continue;
+        if (!ptM && !ctM) return;
 
         const inp = ptM ? Number(ptM[1]) : 0;
         const out = ctM ? Number(ctM[1]) : 0;
         const crM = line.match(RE_CR);
         const ccM = line.match(RE_CC);
         const norm = normalizeLmStudioUsage(inp, crM ? Number(crM[1]) : 0, ccM ? Number(ccM[1]) : 0, out);
-        if (norm.total <= 0) continue;
+        if (norm.total <= 0) return;
 
         hours[lastHour] += norm.total;
         rows.push({
@@ -88,7 +85,7 @@ function scanLmStudio(ledger) {
           turns: 1,
           hasExactNet: true,
         });
-      }
+      });
 
       if (rows.length > 0) {
         upsertSessionMonotonic(ledger, key, {
@@ -125,19 +122,17 @@ function scanOllama(ledger) {
       continue;
     }
 
-    let raw;
-    try { raw = fs.readFileSync(file, 'utf8'); } catch { continue; }
     const rows = [];
     const hours = new Array(24).fill(0);
 
-    for (const line of raw.split(/\r?\n/)) {
-      if (!line.includes('prompt_eval_count') && !line.includes('eval_count')) continue;
+    forEachLineSync(file, line => {
+      if (!line.includes('prompt_eval_count') && !line.includes('eval_count')) return;
       const pM = line.match(/prompt_eval_count[=:]\s*(\d+)/);
-      const eM = line.match(/eval_count[=:]\s*(\d+)/);
+      const eM = line.match(/(?<![a-zA-Z0-9_])eval_count[=:]\s*(\d+)/);
       const inp = pM ? Number(pM[1]) : 0;
       const out = eM ? Number(eM[1]) : 0;
       const total = inp + out;
-      if (total <= 0) continue;
+      if (total <= 0) return;
 
       const dM = line.match(/(\d{4}-\d{2}-\d{2})[T ](\d{2})/);
       const date = dM ? dM[1] : toLocalDate(st.mtimeMs);
@@ -156,7 +151,7 @@ function scanOllama(ledger) {
         turns: 1,
         hasExactNet: true,
       });
-    }
+    });
 
     if (rows.length > 0) {
       upsertSessionMonotonic(ledger, key, {

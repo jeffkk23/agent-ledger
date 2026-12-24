@@ -12,8 +12,8 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">AL</div>
         <div>
-          <h1 class="brand-title">Agent Ledger <span class="ver">v0.2</span></h1>
-          <p class="brand-sub" data-i18n="subtitle">Local-first AI subscription ROI auditor, waste doctor &amp; global/country leaderboard</p>
+          <h1 class="brand-title">Agent Ledger <span class="ver">v0.3</span></h1>
+          <p class="brand-sub" data-i18n="subtitle">Local-first AI subscription ROI auditor, waste doctor &amp; honest country benchmark</p>
         </div>
       </div>
 
@@ -46,9 +46,9 @@
           </div>
           <div class="lb-head-right">
             <div class="seg-tabs" role="tablist">
-              <button id="tabCountry" class="seg-tab active" type="button" data-i18n="tabCountry">My Country</button>
-              <button id="tabGlobal" class="seg-tab" type="button" data-i18n="tabGlobal">Global Top</button>
-              <button id="tabRegions" class="seg-tab" type="button" data-i18n="tabRegions">By Country</button>
+              <button id="tabCountry" class="seg-tab active" type="button" data-i18n="tabCountry">My Country Scale</button>
+              <button id="tabRegions" class="seg-tab" type="button" data-i18n="tabRegions">15-Country Index</button>
+              <button id="tabLive" class="seg-tab" type="button" data-i18n="tabLive">Live Community Hub</button>
             </div>
           </div>
         </div>
@@ -56,6 +56,21 @@
         <div id="lbHero" class="lb-hero"></div>
         <div id="lbTableWrap" class="table-wrap"></div>
         <div id="lbFoot" class="lb-foot"></div>
+      </section>
+
+      <section id="remoteCard" class="card card-span-2" style="display:none;">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="remoteTitle">Remote Local-LLM Nodes (Read-Only SSH)</h2>
+            <p class="muted" data-i18n="remoteSub">Optional: pull LM Studio / Ollama logs from a Mac Studio or Linux GPU box on your LAN/Tailscale</p>
+          </div>
+          <span id="remoteStatusPill" class="pill pill-neutral">—</span>
+        </div>
+        <div class="remote-bar">
+          <input id="remoteHostInput" class="ctrl-input" type="text" placeholder="e.g. mac-studio or user@10.0.0.5" />
+          <button id="addRemoteBtn" class="ctrl-btn ctrl-primary" type="button" data-i18n="addRemote">Add &amp; Sync SSH Node</button>
+        </div>
+        <div id="remoteList" class="remote-list"></div>
       </section>
 
       <section class="card card-span-2">

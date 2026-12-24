@@ -46,20 +46,14 @@ function scan(ledger) {
     }
 
     const msgMap = new Map();
-    let firstTitle = '';
     let cwdHint = '';
+    let primaryModel = 'Claude';
 
     forEachLineSync(file, line => {
-      if (!firstTitle && line.length < 131072 && line.includes('"type":"user"')) {
+      if (!cwdHint && line.length < 131072 && line.includes('"cwd"')) {
         try {
           const o = JSON.parse(line);
-          if (!cwdHint && o.cwd) cwdHint = String(o.cwd);
-          const content = o.message && o.message.content;
-          if (typeof content === 'string') firstTitle = sanitizeShortTitle(content);
-          else if (Array.isArray(content)) {
-            const t = content.map(c => (c && c.text) || '').join(' ');
-            firstTitle = sanitizeShortTitle(t);
-          }
+          if (o.cwd) cwdHint = String(o.cwd);
         } catch {}
       }
       if (!line.includes('"usage"')) return;
@@ -132,6 +126,7 @@ function scan(ledger) {
     }
 
     if (rows.length > 0) {
+      primaryModel = rows[rows.length - 1].model || primaryModel;
       const project = deriveProjectName(cwdHint || path.dirname(file), 'General');
       upsertSessionMonotonic(ledger, key, {
         platform: 'claude',
@@ -139,7 +134,7 @@ function scan(ledger) {
         mtimeMs: st.mtimeMs,
         size: st.size,
         project,
-        title: firstTitle || 'Claude Code session',
+        title: `Claude Code (${primaryModel})`,
         hours,
         rows: mergeRows(rows),
       });

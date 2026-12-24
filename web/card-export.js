@@ -114,8 +114,8 @@
       ctx.textAlign = 'right';
       ctx.fillText(
         isZh
-          ? `段位：${lb.country.tier.zh}（超过当地 ${lb.country.beatsPct}% 开发者）`
-          : `Tier: ${lb.country.tier.en} (Beats ${lb.country.beatsPct}% in ${lb.country.nameEn})`,
+          ? `段位：${lb.country.tier.zh}（当地中位数 ${lb.country.vsMedianX}×）`
+          : `Tier: ${lb.country.tier.en} (${lb.country.vsMedianX}× ${lb.country.code} median)`,
         W - 112,
         194
       );

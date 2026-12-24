@@ -64,17 +64,9 @@ function scan(ledger) {
       const seenSteps = new Set();
       const rows = [];
       const hours = new Array(24).fill(0);
-      let firstTitle = '';
       let lastModel = 'Gemini';
 
       forEachLineSync(tp, line => {
-        if (!firstTitle && line.length < 131072 && line.includes('USER_INPUT')) {
-          try {
-            const o = JSON.parse(line);
-            const txt = o.userInput && (o.userInput.userResponse || o.userInput.text);
-            if (txt) firstTitle = sanitizeShortTitle(String(txt));
-          } catch {}
-        }
         if (!line.includes('tokenUsage') && !line.includes('usageMetadata') && !line.includes('inputTokens')) return;
         let o;
         try { o = JSON.parse(line); } catch { return; }
@@ -122,7 +114,7 @@ function scan(ledger) {
           mtimeMs: st.mtimeMs,
           size: st.size,
           project: subDir === 'antigravity-cli' ? 'Antigravity CLI' : 'Antigravity App',
-          title: firstTitle || 'Antigravity session',
+          title: `Antigravity (${lastModel})`,
           hours,
           rows: mergeRows(rows),
         });

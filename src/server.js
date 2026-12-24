@@ -10,6 +10,9 @@ const {
   runDemoReport,
   loadConfig,
   saveConfig,
+  isValidSshTarget,
+  isValidHubUrl,
+  fetchLiveLeaderboard,
 } = require('./index');
 
 const WEB_DIR = path.join(__dirname, '..', 'web');
@@ -76,13 +79,18 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
         const forceDemo = demo || url.searchParams.get('demo') === '1';
         const activePreset = url.searchParams.get('preset') || preset;
         const countryParam = url.searchParams.get('country') || null;
+        const forceRemoteSync = url.searchParams.get('syncRemote') === '1';
+
         let report;
         if (forceDemo) {
           report = runDemoReport({ preset: activePreset, country: countryParam || 'US' });
         } else {
           const cfg = loadConfig(dataDir);
           if (countryParam) cfg.country = countryParam;
-          report = runLiveScan({ dataDir, configOverride: cfg });
+          const liveHubData = cfg.leaderboardHubUrl
+            ? await fetchLiveLeaderboard(cfg.leaderboardHubUrl, cfg.country || 'US')
+            : null;
+          report = runLiveScan({ dataDir, configOverride: cfg, forceRemoteSync, liveHubData });
         }
         sendJson(res, 200, report);
       } catch (e) {
@@ -103,7 +111,38 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
       }
       try {
         const body = await readJsonBody(req);
-        const saved = saveConfig(dataDir, body);
+        const current = loadConfig(dataDir);
+        const patch = { ...current };
+
+        if (body.subscriptions && typeof body.subscriptions === 'object') {
+          patch.subscriptions = { ...current.subscriptions, ...body.subscriptions };
+        }
+        if (typeof body.country === 'string' && /^[A-Za-z]{2}$/.test(body.country.trim())) {
+          patch.country = body.country.trim().toUpperCase();
+        }
+        if (typeof body.handle === 'string') {
+          patch.handle = body.handle.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 28) || 'anon-builder';
+        }
+        if (Array.isArray(body.remoteHosts)) {
+          const cleaned = body.remoteHosts.map(h => String(h || '').trim()).filter(Boolean);
+          for (const h of cleaned) {
+            if (!isValidSshTarget(h)) {
+              sendJson(res, 400, { error: `Invalid SSH target: ${h}` });
+              return;
+            }
+          }
+          patch.remoteHosts = Array.from(new Set(cleaned)).slice(0, 8);
+        }
+        if (typeof body.leaderboardHubUrl === 'string') {
+          const u = body.leaderboardHubUrl.trim();
+          if (u && !isValidHubUrl(u)) {
+            sendJson(res, 400, { error: 'Leaderboard Hub URL must use https:// or local http://127.0.0.1' });
+            return;
+          }
+          patch.leaderboardHubUrl = u;
+        }
+
+        const saved = saveConfig(dataDir, patch);
         sendJson(res, 200, { ok: true, config: saved });
       } catch (e) {
         sendJson(res, 400, { error: e.message });

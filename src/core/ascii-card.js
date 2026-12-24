@@ -47,14 +47,18 @@ function renderAsciiReceipt(report) {
   ];
 
   if (lb) {
-    out.push(padRow('Global Rank (30d)', `Top ${lb.global.userTopPct}% (#${lb.global.userRank.toLocaleString('en-US')})`, W));
-    out.push(padRow(`Country (${lb.country.code}) Rank`, `Top ${lb.country.userTopPct}% (#${lb.country.userRank.toLocaleString('en-US')})`, W));
+    out.push(padRow('Global Benchmark (30d)', `Top ${lb.global.userTopPct}% (${lb.global.vsMedianX}x median)`, W));
+    out.push(padRow(`Country (${lb.country.code}) Scale`, `Top ${lb.country.userTopPct}% (${lb.country.vsMedianX}x median)`, W));
     out.push(line);
   }
 
   const topRx = (d.prescriptions || [])[0];
   if (topRx) {
-    const snippet = topRx.en.length > W - 8 ? topRx.en.slice(0, W - 11) + '...' : topRx.en;
+    // Privacy-safe summary: never echo project/session titles in shareable CLI receipts
+    const safeSummary = topRx.code === 'RUNAWAY_SESSION'
+      ? `Long low-cache session detected (~${fmtUsd(topRx.savingsMonthlyUsd)} quota reclaimable)`
+      : topRx.en;
+    const snippet = safeSummary.length > W - 8 ? safeSummary.slice(0, W - 11) + '...' : safeSummary;
     out.push(padRow('Doctor:', snippet, W));
     out.push(line);
   }

@@ -1,0 +1,8 @@
+name = "agent-ledger-hub"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "agent-ledger-leaderboard"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

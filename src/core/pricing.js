@@ -6,13 +6,15 @@
  */
 
 const PROVIDER_META = {
-  claude:      { id: 'claude',      name: 'Claude Code',        color: '#d97706', isLocal: false },
-  codex:       { id: 'codex',       name: 'OpenAI Codex',       color: '#10b981', isLocal: false },
+  claude:      { id: 'claude',      name: 'Claude Code',          color: '#d97706', isLocal: false },
+  codex:       { id: 'codex',       name: 'OpenAI Codex',         color: '#10b981', isLocal: false },
   antigravity: { id: 'antigravity', name: 'Antigravity / Gemini', color: '#2563eb', isLocal: false },
-  cursor:      { id: 'cursor',      name: 'Cursor',             color: '#7c3aed', isLocal: false },
-  opencode:    { id: 'opencode',    name: 'OpenCode',           color: '#0891b2', isLocal: false },
-  workbuddy:   { id: 'workbuddy',   name: 'WorkBuddy',          color: '#ec4899', isLocal: false },
-  local:       { id: 'local',       name: 'Local LLMs',         color: '#16a34a', isLocal: true  },
+  'gemini-cli':{ id: 'gemini-cli',  name: 'Gemini CLI',           color: '#0284c7', isLocal: false },
+  cursor:      { id: 'cursor',      name: 'Cursor',               color: '#7c3aed', isLocal: false },
+  cline:       { id: 'cline',       name: 'Cline / Roo Code',     color: '#f97316', isLocal: false },
+  opencode:    { id: 'opencode',    name: 'OpenCode',             color: '#0891b2', isLocal: false },
+  workbuddy:   { id: 'workbuddy',   name: 'WorkBuddy',            color: '#ec4899', isLocal: false },
+  local:       { id: 'local',       name: 'Local LLMs',           color: '#16a34a', isLocal: true  },
 };
 
 // Default API reference rates ($ per 1M tokens)
@@ -31,7 +33,9 @@ const PROVIDER_FALLBACK_RATES = {
   claude:      { input: 3.0,  cacheWrite: 3.75, cacheRead: 0.30, output: 15.0 },
   codex:       { input: 5.0,  cacheWrite: 5.0,  cacheRead: 0.50, output: 20.0 },
   antigravity: { input: 2.0,  cacheWrite: 2.0,  cacheRead: 0.20, output: 12.0 },
+  'gemini-cli':{ input: 1.25, cacheWrite: 1.25, cacheRead: 0.31, output: 10.0 },
   cursor:      { input: 3.0,  cacheWrite: 3.75, cacheRead: 0.30, output: 15.0 },
+  cline:       { input: 3.0,  cacheWrite: 3.75, cacheRead: 0.30, output: 15.0 },
   opencode:    { input: 3.0,  cacheWrite: 3.75, cacheRead: 0.30, output: 15.0 },
   workbuddy:   { input: 1.0,  cacheWrite: 1.0,  cacheRead: 0.10, output: 4.0  },
   local:       { input: 0,    cacheWrite: 0,    cacheRead: 0,    output: 0    },

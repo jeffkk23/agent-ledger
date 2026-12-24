@@ -6,13 +6,15 @@ const { sumRowsTotal, tryParseJsonFile } = require('./utils');
 
 const DEFAULT_CONFIG = {
   subscriptions: {
-    claude: 'pro',
-    codex: 'plus',
-    antigravity: 'pro',
+    claude: 'none',
+    codex: 'none',
+    antigravity: 'none',
     cursor: 'none',
   },
   country: 'US',
-  handle: 'you (local)',
+  handle: 'anon-builder',
+  remoteHosts: [],
+  leaderboardHubUrl: '',
   currency: 'USD',
   privacyMode: false,
   lang: 'en',
@@ -59,8 +61,10 @@ function saveLedger(dataDir, ledger, healthy = true) {
 }
 
 /**
- * Monotonic upsert: protects historical ledger entries if a coding tool prunes/rotates
- * old logs or is mid-write during a scan.
+ * Rotation-safe monotonic upsert:
+ * - Merges rows by (date, model, exactness) keeping the high-water mark per bucket,
+ *   so log rotation (e.g., server.log truncated on a new day) NEVER wipes older days.
+ * - If a rotated single-day log restarts smaller than previous total, preserves history.
  */
 function upsertSessionMonotonic(ledger, key, nextSess) {
   const prev = ledger.sessions[key];
@@ -68,19 +72,39 @@ function upsertSessionMonotonic(ledger, key, nextSess) {
     ledger.sessions[key] = nextSess;
     return true;
   }
-  const prevTot = sumRowsTotal(prev.rows);
-  const nextTot = sumRowsTotal(nextSess.rows);
-  if (nextTot < prevTot) {
-    // Keep previous rows to never lose history, but refresh metadata if needed
-    ledger.sessions[key] = {
-      ...prev,
-      project: nextSess.project || prev.project,
-      title: nextSess.title || prev.title,
-    };
-    return false;
+
+  const prevRows = Array.isArray(prev.rows) ? prev.rows : [];
+  const nextRows = Array.isArray(nextSess.rows) ? nextSess.rows : [];
+  const prevByKey = new Map();
+  for (const r of prevRows) {
+    const rk = `${r.date}::${r.model || ''}::${r.hasExactNet === false ? 'est' : 'exact'}`;
+    prevByKey.set(rk, r);
   }
-  ledger.sessions[key] = nextSess;
-  return true;
+
+  const mergedMap = new Map(prevByKey);
+  let rotatedSmaller = false;
+  for (const r of nextRows) {
+    const rk = `${r.date}::${r.model || ''}::${r.hasExactNet === false ? 'est' : 'exact'}`;
+    const old = prevByKey.get(rk);
+    if (!old) {
+      mergedMap.set(rk, r);
+    } else if ((Number(r.total) || 0) >= (Number(old.total) || 0)) {
+      mergedMap.set(rk, r);
+    } else {
+      rotatedSmaller = true;
+    }
+  }
+
+  const mergedRows = Array.from(mergedMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const mergedTot = sumRowsTotal(mergedRows);
+  const prevTot = sumRowsTotal(prevRows);
+
+  ledger.sessions[key] = {
+    ...prev,
+    ...nextSess,
+    rows: mergedRows,
+  };
+  return !rotatedSmaller && mergedTot >= prevTot;
 }
 
 function loadConfig(dataDir) {
