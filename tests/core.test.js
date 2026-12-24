@@ -15,6 +15,7 @@ const { runDemoReport, isValidSshTarget, isValidHubUrl, buildStrictPublishPayloa
 const { computeTopPercent, COUNTRIES } = require('../src/core/leaderboard');
 const { renderAsciiReceipt } = require('../src/core/ascii-card');
 const { buildStandaloneHtml } = require('../scripts/build-static-demo');
+const { isLocalRequestSafe } = require('../src/server');
 
 test('LM Studio cache_read deduplication prevents double-counting', () => {
   const norm = normalizeLmStudioUsage(10000, 7500, 500, 1200);
@@ -165,9 +166,17 @@ test('Standalone static HTML demo bundle builds self-contained with all presets'
   const html = buildStandaloneHtml();
   assert.ok(html.includes('window.__STATIC_DEMO_BUNDLE__'));
   assert.ok(html.includes('AgentLedgerCard'));
+  assert.ok(html.includes('data:image/svg+xml;base64,'));
   assert.ok(!html.includes('href="./styles.css"'));
   assert.ok(!html.includes('kernel-weaver'), 'Must not contain fabricated handles');
   assert.ok(html.length > 80_000);
+});
+
+test('Localhost server CSRF & DNS rebinding guards block cross-site and untrusted hosts', () => {
+  assert.equal(isLocalRequestSafe({ headers: { host: '127.0.0.1:18933', origin: 'http://127.0.0.1:18933', 'sec-fetch-site': 'same-origin' } }, '127.0.0.1', 18933), true);
+  assert.equal(isLocalRequestSafe({ headers: { host: 'evil.example:18933' } }, '127.0.0.1', 18933), false);
+  assert.equal(isLocalRequestSafe({ headers: { host: '127.0.0.1:18933', origin: 'https://evil.com' } }, '127.0.0.1', 18933), false);
+  assert.equal(isLocalRequestSafe({ headers: { host: '127.0.0.1:18933', 'sec-fetch-site': 'cross-site' } }, '127.0.0.1', 18933), false);
 });
 
 test('Regression: Subscription payback ONLY counts actively subscribed platforms (never mixes PAYG/unsubscribed)', () => {

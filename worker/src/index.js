@@ -2,7 +2,7 @@
  * Agent Ledger — Free, Self-Hostable Live Community Leaderboard (Cloudflare Workers + D1)
  *
  * Free tier capacity: 100,000 requests/day & 5M D1 reads/day ($0/month).
- * Accepts strictly validated 6-field anonymous metrics; drops stale entries > 45 days.
+ * Accepts strictly validated 7-field anonymous payload (deviceHash + 6 metrics); drops stale entries > 45 days.
  */
 
 const VALID_COUNTRIES = new Set(['US','CN','JP','GB','DE','SG','CA','KR','IN','FR','AU','HK','TW','NL','BR']);

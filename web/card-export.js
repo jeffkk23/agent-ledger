@@ -28,6 +28,9 @@
     ctx.closePath();
   }
 
+  const FONT_SANS = '"Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", "PingFang SC", sans-serif';
+  const FONT_MONO = '"Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, Monaco, monospace';
+
   function buildReceiptCanvas(report, lang) {
     const W = 1200;
     const H = 720;
@@ -67,16 +70,16 @@
 
     // Header
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = `700 30px ${FONT_SANS}`;
     ctx.fillText(isZh ? 'AGENT LEDGER · AI 算力账单与排名卡' : 'AGENT LEDGER · AI SPEND & RANK RECEIPT', 88, 102);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '500 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = `500 15px ${FONT_MONO}`;
     const stamp = `${report.meta.currentMonth}  |  ${isZh ? '纯本地隐私脱敏卡片' : 'PRIVACY-SAFE · LOCAL-FIRST AUDIT'}`;
     ctx.fillText(stamp, 88, 132);
 
     // Top-right ROI badge
-    const roiText = sum.paybackMultiple !== null ? `${sum.paybackMultiple}× ROI` : 'API / LOCAL';
+    const roiText = sum.paybackMultiple !== null ? `${sum.paybackMultiple}x ROI` : 'API / LOCAL';
     roundRect(ctx, W - 266, 70, 178, 52, 14);
     ctx.fillStyle = (sum.paybackMultiple || 0) >= 1.5 ? 'rgba(22, 163, 74, 0.18)' : 'rgba(245, 158, 11, 0.18)';
     ctx.fill();
@@ -84,7 +87,7 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = (sum.paybackMultiple || 0) >= 1.5 ? '#4ade80' : '#fbbf24';
-    ctx.font = '700 23px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = `700 22px ${FONT_MONO}`;
     ctx.textAlign = 'center';
     ctx.fillText(roiText, W - 177, 104);
     ctx.textAlign = 'left';
@@ -100,22 +103,22 @@
 
       const cName = isZh ? lb.country.nameZh : lb.country.nameEn;
       ctx.fillStyle = '#38bdf8';
-      ctx.font = '700 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.font = isZh ? `700 20px ${FONT_SANS}` : `700 20px ${FONT_MONO}`;
       ctx.fillText(
         isZh
-          ? `全球前 ${lb.global.userTopPct}%  ·  ${lb.country.flag} ${cName}前 ${lb.country.userTopPct}%`
-          : `GLOBAL TOP ${lb.global.userTopPct}%   ·   ${lb.country.flag} ${lb.country.code} TOP ${lb.country.userTopPct}%`,
+          ? `全球前 ${lb.global.userTopPct}%  ·  ${cName} (${lb.country.code}) 前 ${lb.country.userTopPct}%`
+          : `GLOBAL TOP ${lb.global.userTopPct}%   ·   ${lb.country.code} TOP ${lb.country.userTopPct}%`,
         112,
         195
       );
 
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = `600 15px ${FONT_SANS}`;
       ctx.textAlign = 'right';
       ctx.fillText(
         isZh
-          ? `段位：${lb.country.tier.zh}（当地中位数 ${lb.country.vsMedianX}×）`
-          : `Tier: ${lb.country.tier.en} (${lb.country.vsMedianX}× ${lb.country.code} median)`,
+          ? `段位：${lb.country.tier.zh}（当地中位数 ${lb.country.vsMedianX}x）`
+          : `Tier: ${lb.country.tier.en} (${lb.country.vsMedianX}x ${lb.country.code} median)`,
         W - 112,
         194
       );
@@ -168,22 +171,22 @@
       ctx.stroke();
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = `600 13px ${FONT_SANS}`;
       ctx.fillText(b.label, x + 20, by0 + 34);
 
       ctx.fillStyle = b.color;
-      ctx.font = '700 33px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.font = `700 32px ${FONT_MONO}`;
       ctx.fillText(b.val, x + 20, by0 + 88);
 
       ctx.fillStyle = '#cbd5e1';
-      ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = `500 14px ${FONT_SANS}`;
       ctx.fillText(b.sub, x + 20, by0 + 122);
     });
 
     // Provider mix horizontal stacked bar
     const barY = 434;
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = `600 14px ${FONT_SANS}`;
     ctx.fillText(isZh ? '各工具算力占比（已剥离全部项目与会话隐私）' : 'TOKEN MIX BY AGENT (ALL PROJECT & PROMPT NAMES SCRUBBED)', 88, barY);
 
     const totalTok = Math.max(1, sum.totalTokensAll);
@@ -205,7 +208,7 @@
       ctx.fillStyle = p.color || '#38bdf8';
       ctx.fillRect(lx, ly - 11, 12, 12);
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = `600 15px ${FONT_SANS}`;
       const label = `${p.name} ${pct}%`;
       ctx.fillText(label, lx + 18, ly);
       lx += ctx.measureText(label).width + 38;
@@ -216,15 +219,15 @@
     ctx.beginPath(); ctx.moveTo(88, 578); ctx.lineTo(W - 88, 578); ctx.stroke();
 
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = `500 16px ${FONT_SANS}`;
     ctx.fillText(
-      isZh ? 'npx agent-ledger  ·  3 秒测出你的 AI 订阅回本倍数 & 全球/本国排名' : 'npx agent-ledger  ·  Audit your AI subscription ROI & country rank in 3s',
+      isZh ? 'npx github:jeffkk23/agent-ledger  ·  看看你的 AI 订阅值不值、全球排多少' : 'npx github:jeffkk23/agent-ledger  ·  Audit your AI ROI & global rank in 10s',
       88,
       622
     );
 
     ctx.fillStyle = '#38bdf8';
-    ctx.font = '600 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = `600 16px ${FONT_MONO}`;
     ctx.textAlign = 'right';
     ctx.fillText('github.com/jeffkk23/agent-ledger', W - 88, 622);
     ctx.textAlign = 'left';
@@ -260,7 +263,7 @@
   <text x="190" y="96" fill="#4ade80" font-family="ui-monospace,monospace" font-size="22" font-weight="700">${roi}</text>
   <text x="375" y="68" fill="#94a3b8" font-family="sans-serif" font-size="11">LOCAL SAVED</text>
   <text x="375" y="96" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="22" font-weight="700">${fmtUsd(s.localSavedUsdAll)}</text>
-  <text x="520" y="118" text-anchor="end" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">npx agent-ledger · github.com/jeffkk23/agent-ledger</text>
+  <text x="520" y="118" text-anchor="end" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">npx github:jeffkk23/agent-ledger · github.com/jeffkk23/agent-ledger</text>
 </svg>`;
   }
 

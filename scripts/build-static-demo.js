@@ -39,17 +39,26 @@ function buildStandaloneHtml() {
   const css = fs.readFileSync(path.join(WEB_DIR, 'styles.css'), 'utf8');
   const cardJs = fs.readFileSync(path.join(WEB_DIR, 'card-export.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(WEB_DIR, 'app.js'), 'utf8');
+  const faviconPath = path.join(WEB_DIR, 'favicon.svg');
+  const faviconDataUri = fs.existsSync(faviconPath)
+    ? 'data:image/svg+xml;base64,' + fs.readFileSync(faviconPath).toString('base64')
+    : '';
   const bundle = buildBundleData();
 
   // Safely escape closing </script> tags in JSON
   const safeJson = JSON.stringify(bundle).replace(/<\//g, '<\\/');
 
+  const faviconRe = /<link\s+rel="icon"\s+type="image\/svg\+xml"\s+href="\.\/favicon\.svg"\s*\/?>/;
   const cssRe = /<link\s+rel="stylesheet"\s+href="\.\/styles\.css"\s*\/?>/;
   const scriptRe = /<script\s+src="\.\/card-export\.js"><\/script>\s*<script\s+src="\.\/app\.js"><\/script>/;
   if (!cssRe.test(html)) throw new Error('Failed to inline styles.css into HTML');
   if (!scriptRe.test(html)) throw new Error('Failed to inline JS bundles into HTML');
 
-  return html
+  let out = html;
+  if (faviconDataUri && faviconRe.test(out)) {
+    out = out.replace(faviconRe, () => `<link rel="icon" type="image/svg+xml" href="${faviconDataUri}" />`);
+  }
+  return out
     .replace(cssRe, () => `<style>\n${css}\n</style>`)
     .replace(
       scriptRe,

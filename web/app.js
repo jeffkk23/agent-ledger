@@ -42,6 +42,11 @@
       toastSaved: 'Preferences saved & ledger recalculated.',
       toastExported: 'Privacy-safe 2x Retina receipt PNG downloaded (with Global & Country rank).',
       toastCopied: 'Copied to clipboard.',
+      badgeModalTitle: 'GitHub Profile SVG Badge',
+      badgeModalSub: 'Privacy-safe vector card you can embed in your GitHub Profile README.',
+      downloadSvg: 'Download SVG',
+      copyMd: 'Copy README Markdown',
+      copyPayload: 'Inspect Opt-In Sync JSON',
       status: { crushing: 'Crushing It', healthy: 'Paid Off', underused: 'Underused', idle: 'Idle Plan', payg: 'Pay-as-you-go', unsubscribed: 'Off' },
     },
     zh: {
@@ -82,6 +87,11 @@
       toastSaved: '配置已保存，账本与排行榜已重算。',
       toastExported: '已导出 2x 高清隐私脱敏账单排名卡 PNG（含全球与国家前 % 段位）。',
       toastCopied: '已复制到剪贴板。',
+      badgeModalTitle: 'GitHub 主页 SVG 徽章',
+      badgeModalSub: '纯本地生成的隐私脱敏矢量徽章，可直接嵌入你的 GitHub 个人主页 README。',
+      downloadSvg: '下载 SVG 徽章',
+      copyMd: '复制 README 代码',
+      copyPayload: '查看 7 字段匿名上报协议',
       status: { crushing: '超值回本', healthy: '已回本', underused: '偏闲置', idle: '严重吃灰', payg: '按量付费', unsubscribed: '未订阅' },
     },
   };
@@ -166,6 +176,11 @@
     });
     $('langBtn').textContent = state.lang === 'en' ? '中文' : 'EN';
     $('privacyBtn').classList.toggle('active', state.privacy);
+    if ($('badgeModalTitle')) $('badgeModalTitle').textContent = t('badgeModalTitle');
+    if ($('badgeModalSub')) $('badgeModalSub').textContent = t('badgeModalSub');
+    if ($('downloadSvgBtn')) $('downloadSvgBtn').textContent = t('downloadSvg');
+    if ($('copyMdBtn')) $('copyMdBtn').textContent = t('copyMd');
+    if ($('copyPayloadBtn')) $('copyPayloadBtn').textContent = t('copyPayload');
   }
 
   function renderBanner(report) {
@@ -173,8 +188,8 @@
     if (report.meta.mode === 'demo' || STATIC_BUNDLE) {
       banner.style.display = 'flex';
       banner.innerHTML = state.lang === 'zh'
-        ? `<span><strong>交互式开源预览 Demo</strong> · 顶部可随时切换 3 套用户画像与 15 个国家/地区排行榜，点「导出账单排名卡」可直接生成分享图</span><span>本地实跑只需一行：<code>npx agent-ledger</code></span>`
-        : `<span><strong>Interactive Open-Source Demo</strong> · Switch between 3 developer presets &amp; 15 country leaderboards above, or export a 2x Receipt PNG</span><span>Run on your own machine: <code>npx agent-ledger</code></span>`;
+        ? `<span><strong>交互式开源预览 Demo</strong> · 顶部可随时切换 3 套用户画像与 15 国段位标尺，点「导出账单排名卡」可直接生成分享图</span><span>本机实跑只需一行：<code>npx github:jeffkk23/agent-ledger</code></span>`
+        : `<span><strong>Interactive Open-Source Demo</strong> · Switch between 3 developer presets &amp; 15 country benchmarks above, or export a 2x Receipt PNG</span><span>Run on your own machine: <code>npx github:jeffkk23/agent-ledger</code></span>`;
     } else {
       banner.style.display = 'none';
     }
@@ -186,7 +201,7 @@
     const cur = (report.leaderboard && report.leaderboard.selectedCountry && report.leaderboard.selectedCountry.code) || state.country;
     state.country = cur;
     sel.innerHTML = list.map(c => {
-      const label = state.lang === 'zh' ? `${c.flag} ${c.nameZh}` : `${c.flag} ${c.nameEn}`;
+      const label = state.lang === 'zh' ? `${c.code} · ${c.nameZh}` : `${c.code} · ${c.nameEn}`;
       return `<option value="${esc(c.code)}" ${c.code === cur ? 'selected' : ''}>${esc(label)}</option>`;
     }).join('');
   }
@@ -244,8 +259,8 @@
         cls: 'blue',
         sub: lb
           ? (state.lang === 'zh'
-            ? `${lb.country.flag} ${cName}前 ${lb.country.userTopPct}% · 全球前 ${lb.global.userTopPct}% · 30d ${fmtTok(s.totalTokens30d)}`
-            : `${lb.country.flag} ${cName} Top ${lb.country.userTopPct}% · Global Top ${lb.global.userTopPct}% · ${fmtTok(s.totalTokens30d)}`)
+            ? `${cName}前 ${lb.country.userTopPct}% · 全球前 ${lb.global.userTopPct}% · 30d ${fmtTok(s.totalTokens30d)}`
+            : `${cName} Top ${lb.country.userTopPct}% · Global Top ${lb.global.userTopPct}% · ${fmtTok(s.totalTokens30d)}`)
           : `Today ${fmtTok(s.totalTokensToday)}`,
       },
     ];
@@ -270,12 +285,12 @@
     $('tabCountry').classList.toggle('active', state.lbTab === 'country');
     $('tabRegions').classList.toggle('active', state.lbTab === 'regions');
     $('tabLive').classList.toggle('active', state.lbTab === 'live');
-    $('tabCountry').textContent = isZh ? `${c.flag} ${cName}标尺` : `${c.flag} ${c.code} Scale`;
+    $('tabCountry').textContent = isZh ? `${cName}标尺` : `${c.code} Scale`;
 
     const isLiveHub = lb.dataSource === 'live_community_hub';
     $('lbHero').innerHTML = `
       <div class="lb-stat highlight">
-        <div class="lb-stat-label">${isZh ? `${c.flag} ${cName} 段位（近 30 天）` : `${c.flag} ${cName} Benchmark (30d)`}</div>
+        <div class="lb-stat-label"><span class="cc-tag">${esc(c.code)}</span>${isZh ? `${esc(cName)} 段位（近 30 天）` : `${esc(cName)} Benchmark (30d)`}</div>
         <div class="lb-stat-val">${isZh ? `前 ${c.userTopPct}%` : `Top ${c.userTopPct}%`}</div>
         <div class="lb-stat-sub">${isZh
           ? `你的 30d 用量 ${fmtM(lb.userTokens30dM)} · 当地中位数的 ${c.vsMedianX}×（超过 ${c.beatsPct}% 参考分布）`
@@ -283,14 +298,14 @@
         <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${Math.min(100, c.beatsPct)}%"></div></div>
       </div>
       <div class="lb-stat">
-        <div class="lb-stat-label">${isZh ? '🌐 全球参考段位' : '🌐 Global Reference Scale'}</div>
+        <div class="lb-stat-label">${isZh ? '全球参考段位' : 'Global Reference Scale'}</div>
         <div class="lb-stat-val">${isZh ? `前 ${g.userTopPct}%` : `Top ${g.userTopPct}%`}</div>
         <div class="lb-stat-sub">${isZh
           ? `全球中位数 ${fmtM(g.median30dM)} · 你的消耗是全球中位数的 ${g.vsMedianX}×`
           : `Global median ${fmtM(g.median30dM)} · ${g.vsMedianX}× global median`}</div>
       </div>
       <div class="lb-stat">
-        <div class="lb-stat-label">${isZh ? '🏅 算力段位与数据源' : '🏅 Tier & Data Integrity'}</div>
+        <div class="lb-stat-label">${isZh ? '算力段位与数据源' : 'Tier & Data Integrity'}</div>
         <div class="lb-stat-val">${esc(isZh ? c.tier.zh : c.tier.en)}</div>
         <div class="lb-stat-sub">${isLiveHub
           ? (isZh ? `已连真实活人榜（${g.liveTotalBuilders} 名真实开发者）` : `Connected to Live Hub (${g.liveTotalBuilders} real opt-in builders)`)
@@ -315,7 +330,7 @@
             ${lb.countryRankings.map((r, i) => `
               <tr class="${r.code === c.code ? 'row-you' : ''}" data-pick-country="${esc(r.code)}" style="cursor:pointer;">
                 <td>${i + 1}</td>
-                <td>${r.flag} <strong>${esc(isZh ? r.nameZh : r.nameEn)}</strong> ${r.code === c.code ? `<span class="you-pill">${isZh ? '当前' : 'SELECTED'}</span>` : ''}</td>
+                <td><span class="cc-tag">${esc(r.code)}</span><strong>${esc(isZh ? r.nameZh : r.nameEn)}</strong> ${r.code === c.code ? `<span class="you-pill">${isZh ? '当前' : 'SELECTED'}</span>` : ''}</td>
                 <td class="num">${fmtM(r.median30dM)}</td>
                 <td class="num">${fmtM(r.p90M)}</td>
                 <td class="num">${fmtM(r.p99M)}</td>
@@ -369,7 +384,7 @@
             <div class="muted">${isZh
               ? 'Agent Ledger 绝不在代码里伪造任何假用户名来凑排行榜。要启用真正的全球/国家活人排行榜，只需 3 分钟免费部署仓内自带的 Cloudflare Workers + D1 后端（<code>worker/</code>，0 元/月），然后粘贴 Hub 地址或运行：'
               : 'Agent Ledger never fabricates fake developer handles. To enable real global & country rankings, deploy the included $0/mo Cloudflare Workers + D1 hub (<code>worker/</code>) in 3 minutes, then connect it here or run:'}</div>
-            <div><code>npx agent-ledger --publish --endpoint https://your-hub.workers.dev --handle yourname --country ${esc(c.code)}</code></div>
+            <div><code>npx github:jeffkk23/agent-ledger --publish --endpoint https://your-hub.workers.dev --handle yourname --country ${esc(c.code)}</code></div>
             ${isLiveMode ? `
               <div class="remote-bar" style="margin:4px 0 0;">
                 <input id="hubUrlInput" class="ctrl-input" type="url" value="${esc(report.meta.leaderboardHubUrl || '')}" placeholder="https://agent-ledger-hub.yourname.workers.dev" />

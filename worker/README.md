@@ -10,10 +10,10 @@ npx wrangler d1 execute agent-ledger-leaderboard --remote --file=./schema.sql
 npx wrangler deploy
 ```
 
-Then publish your anonymous 6-field metrics from any machine:
+Then publish your anonymous 7-field payload (`deviceHash` + 6 aggregate metrics) from any machine:
 
 ```bash
-npx agent-ledger --publish --endpoint https://agent-ledger-hub.<your-subdomain>.workers.dev --handle your-handle --country US
+npx github:jeffkk23/agent-ledger --publish --endpoint https://agent-ledger-hub.<your-subdomain>.workers.dev --handle your-handle --country US
 ```
 
 ## Privacy Guarantee

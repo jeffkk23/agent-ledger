@@ -7,7 +7,7 @@
 
 const PROVIDER_META = {
   claude:      { id: 'claude',      name: 'Claude Code',          color: '#d97706', isLocal: false },
-  codex:       { id: 'codex',       name: 'OpenAI Codex',         color: '#10b981', isLocal: false },
+  codex:       { id: 'codex',       name: 'OpenAI Codex',         color: '#06b6d4', isLocal: false },
   antigravity: { id: 'antigravity', name: 'Antigravity / Gemini', color: '#2563eb', isLocal: false },
   'gemini-cli':{ id: 'gemini-cli',  name: 'Gemini CLI',           color: '#0284c7', isLocal: false },
   cursor:      { id: 'cursor',      name: 'Cursor',               color: '#7c3aed', isLocal: false },

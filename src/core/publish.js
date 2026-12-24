@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Opt-in Live Leaderboard Client (`npx agent-ledger --publish`)
+ * Opt-in Live Leaderboard Client (`npx github:jeffkk23/agent-ledger --publish`)
  *
- * Strictly enforces a 6-field anonymous whitelist payload.
+ * Strictly enforces a 7-field anonymous whitelist payload (deviceHash + 6 aggregate metrics).
  * Never transmits prompts, file paths, project names, API keys, or session titles.
  */
 

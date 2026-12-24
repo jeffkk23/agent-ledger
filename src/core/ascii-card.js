@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Crisp Terminal ASCII Spend Receipt (`npx agent-ledger --card`).
+ * Crisp Terminal ASCII Spend Receipt (`npx github:jeffkk23/agent-ledger --card`).
  * Zero dependencies; designed to screenshot cleanly for X / Reddit / GitHub issues.
  */
 
@@ -63,7 +63,7 @@ function renderAsciiReceipt(report) {
     out.push(line);
   }
 
-  out.push(padRow('npx agent-ledger', 'github.com/jeffkk23/agent-ledger', W));
+  out.push(padRow('github.com/jeffkk23/agent-ledger', 'Zero-Dep Local Audit', W));
   out.push(line);
   return out.join('\n');
 }

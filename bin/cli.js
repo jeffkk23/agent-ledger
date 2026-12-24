@@ -63,14 +63,14 @@ async function main() {
 Agent Ledger v0.3 — Local-first AI Subscription ROI Auditor, Waste Doctor & Country Benchmark
 
 Usage:
-  npx agent-ledger [options]
+  npx github:jeffkk23/agent-ledger [options]
 
 Options:
   --demo              Launch with realistic sample data (no local logs needed)
   --preset <name>     Demo preset: power | overpaying | local (default: power)
   --country <code>    Country/region code (US, CN, JP, GB, DE, SG, CA, KR, IN, FR, AU, HK, TW, NL, BR)
   --card              Print crisp ASCII spend receipt & percentile card in terminal and exit
-  --publish           Opt-in publish 6 anonymous metrics to a live Cloudflare Worker leaderboard hub
+  --publish           Opt-in publish strict 7-field anonymous payload (deviceHash + 6 metrics) to a live hub
   --endpoint <url>    Live leaderboard hub URL (for --publish)
   --handle <name>     Anonymous display handle (for --publish)
   --port <number>     Local port (default: 18933)

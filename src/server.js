@@ -59,10 +59,19 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-function isLocalOrigin(req, host, port) {
+function isLocalRequestSafe(req, host, port) {
+  const reqHost = String(req.headers.host || '').toLowerCase();
+  const allowedHosts = new Set([`${host}:${port}`, `localhost:${port}`, host, 'localhost']);
+  if (reqHost && !allowedHosts.has(reqHost)) return false;
+
+  const sfs = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (sfs && sfs !== 'same-origin' && sfs !== 'same-site' && sfs !== 'none') return false;
+
   const origin = req.headers.origin;
-  if (!origin) return true;
-  return origin === `http://${host}:${port}` || origin === `http://localhost:${port}`;
+  if (origin && origin !== `http://${host}:${port}` && origin !== `http://localhost:${port}`) {
+    return false;
+  }
+  return true;
 }
 
 function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 'power', dataDir = DEFAULT_DATA_DIR } = {}) {
@@ -105,8 +114,13 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
     }
 
     if (url.pathname === '/api/config' && req.method === 'POST') {
-      if (!isLocalOrigin(req, host, port)) {
-        sendJson(res, 403, { error: 'Cross-origin write blocked' });
+      if (!isLocalRequestSafe(req, host, port)) {
+        sendJson(res, 403, { error: 'Cross-origin or untrusted host write blocked' });
+        return;
+      }
+      const ct = String(req.headers['content-type'] || '').toLowerCase();
+      if (!ct.includes('application/json')) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' });
         return;
       }
       try {
@@ -175,4 +189,4 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
   });
 }
 
-module.exports = { startServer };
+module.exports = { startServer, isLocalRequestSafe };
