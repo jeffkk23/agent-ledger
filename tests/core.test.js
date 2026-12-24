@@ -12,6 +12,9 @@ const { loadLedger, saveLedger, upsertSessionMonotonic, loadConfig, saveConfig }
 const { deriveProjectName, sanitizeShortTitle } = require('../src/core/utils');
 const { buildReport } = require('../src/core/analytics');
 const { runDemoReport } = require('../src/index');
+const { computeTopPercent, COUNTRIES } = require('../src/core/leaderboard');
+const { renderAsciiReceipt } = require('../src/core/ascii-card');
+const { buildStandaloneHtml } = require('../scripts/build-static-demo');
 
 test('LM Studio cache_read deduplication prevents double-counting', () => {
   const norm = normalizeLmStudioUsage(10000, 7500, 500, 1200);
@@ -101,4 +104,39 @@ test('Empty session set builds valid zero-crash report', () => {
   assert.equal(report.summary.totalTokensAll, 0);
   assert.equal(report.doctor.cacheGrade, 'N/A');
   assert.equal(report.daily.length, 0);
+  assert.equal(report.leaderboard.global.userTopPct, 100);
+});
+
+test('Global & Country leaderboard percentiles are strictly monotonic and respect selected country', () => {
+  const pLow = computeTopPercent(50, 145, 820);
+  const pMid = computeTopPercent(300, 145, 820);
+  const pHigh = computeTopPercent(1500, 145, 820);
+  assert.ok(pHigh < pMid && pMid < pLow, `Expected monotonic top%: ${pHigh} < ${pMid} < ${pLow}`);
+
+  const us = runDemoReport({ preset: 'power', country: 'US' });
+  const cn = runDemoReport({ preset: 'power', country: 'CN' });
+  const jp = runDemoReport({ preset: 'power', country: 'JP' });
+  assert.equal(us.leaderboard.country.code, 'US');
+  assert.equal(cn.leaderboard.country.code, 'CN');
+  assert.equal(jp.leaderboard.country.code, 'JP');
+  assert.equal(us.leaderboard.countries.length, COUNTRIES.length);
+  assert.ok(cn.leaderboard.country.rows.some(r => r.isUser));
+  // Japan has lower median than China, so the same tokens rank better (smaller top%) in JP than CN
+  assert.ok(jp.leaderboard.country.userTopPct <= cn.leaderboard.country.userTopPct);
+});
+
+test('Terminal ASCII receipt renders ROI and Global/Country ranks cleanly', () => {
+  const report = runDemoReport({ preset: 'power', country: 'CN' });
+  const card = renderAsciiReceipt(report);
+  assert.ok(card.includes('AGENT LEDGER'));
+  assert.ok(card.includes('Global Rank (30d)'));
+  assert.ok(card.includes('Country (CN) Rank'));
+});
+
+test('Standalone static HTML demo bundle builds self-contained with all presets', () => {
+  const html = buildStandaloneHtml();
+  assert.ok(html.includes('window.__STATIC_DEMO_BUNDLE__'));
+  assert.ok(html.includes('AgentLedgerCard'));
+  assert.ok(!html.includes('href="./styles.css"'));
+  assert.ok(html.length > 100_000);
 });

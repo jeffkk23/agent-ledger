@@ -1,12 +1,20 @@
 (function () {
   'use strict';
 
+  const STATIC_BUNDLE = window.__STATIC_DEMO_BUNDLE__ || null;
+
   const I18N = {
     en: {
-      subtitle: 'Local-first AI subscription ROI auditor & token waste doctor',
+      subtitle: 'Local-first AI subscription ROI auditor, waste doctor & global/country leaderboard',
       privacyOff: 'Privacy: Off',
       privacyOn: 'Privacy: Redacted',
+      embedBadge: 'GitHub SVG Badge',
       exportCard: 'Export Receipt PNG',
+      lbTitle: 'Global & Country Token Leaderboard',
+      lbSub: 'See where your 30-day AI output ranks globally and in your country — 100% local calculation, opt-in publishing',
+      tabCountry: 'My Country',
+      tabGlobal: 'Global Top',
+      tabRegions: 'Country Index',
       doctorTitle: 'Token Waste Doctor',
       doctorSub: 'Actionable findings across idle plans, cache misses, and runaway threads',
       subTitle: 'Subscription ROI Audit',
@@ -26,17 +34,24 @@
       kpiPayback: '30D Subscription Payback',
       kpiLocal: 'Local LLM Savings',
       kpiCache: 'Cache Health Grade',
-      kpiTokens: 'Total Tokens Tracked',
+      kpiTokens: '30D Tokens & Rank',
       noData: 'No local agent logs found yet. Switch to a Demo preset above or run Claude Code / Codex / Antigravity / Ollama.',
-      toastSaved: 'Subscription plans saved & ROI recalculated.',
-      toastExported: 'Privacy-safe 2x Retina receipt PNG downloaded.',
+      toastSaved: 'Preferences saved & ledger recalculated.',
+      toastExported: 'Privacy-safe 2x Retina receipt PNG downloaded (with Global & Country rank).',
+      toastCopied: 'Copied to clipboard.',
       status: { crushing: 'Crushing It', healthy: 'Paid Off', underused: 'Underused', idle: 'Idle Plan', payg: 'Pay-as-you-go', unsubscribed: 'Off' },
     },
     zh: {
-      subtitle: '纯本地 AI 订阅回本审计 · 算力浪费体检医生 · 跨工具 Token 总账',
+      subtitle: '纯本地 AI 订阅回本审计 · Token 浪费医生 · 全球与国家排行榜',
       privacyOff: '隐私脱敏：关',
       privacyOn: '隐私脱敏：已开启',
-      exportCard: '导出脱敏账单卡 PNG',
+      embedBadge: 'GitHub 主页徽章',
+      exportCard: '导出账单排名卡 PNG',
+      lbTitle: '全球 & 当地国家 Token 排行榜',
+      lbSub: '切换国家/地区，一眼看清你近 30 天算力在全球及当地排前百分之多少（本地计算 · 匿名上榜可选）',
+      tabCountry: '当地国家榜',
+      tabGlobal: '全球总榜',
+      tabRegions: '各国段位对比',
       doctorTitle: 'Token 浪费体检医生',
       doctorSub: '自动揪出吃灰订阅、低缓存命中率与失控烧钱会话，直接算可省美元',
       subTitle: '订阅回本审计',
@@ -56,20 +71,42 @@
       kpiPayback: '近 30 天订阅回本倍数',
       kpiLocal: '本地模型真实省钱',
       kpiCache: '缓存效率体检评级',
-      kpiTokens: '累计统计 Token 总量',
-      noData: '暂未扫到本机 AI 日志。可先在右上角切换 Demo 预设体验，或先使用 Claude Code / Codex / Antigravity / LM Studio。',
-      toastSaved: '订阅方案已保存，回本账本已重算。',
-      toastExported: '已导出 2x 高清隐私脱敏账单卡 PNG。',
+      kpiTokens: '近 30 天消耗 & 排名',
+      noData: '暂未扫到本机 AI 日志。可先在右上角切换 Demo 预设体验。',
+      toastSaved: '配置已保存，账本与排行榜已重算。',
+      toastExported: '已导出 2x 高清隐私脱敏账单排名卡 PNG（含全球与国家前 % 段位）。',
+      toastCopied: '已复制到剪贴板。',
       status: { crushing: '超值回本', healthy: '已回本', underused: '偏闲置', idle: '严重吃灰', payg: '按量付费', unsubscribed: '未订阅' },
     },
   };
 
+  function detectDefaultCountry() {
+    const lang = (navigator.language || '').toUpperCase();
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+    if (lang.includes('CN') || tz.includes('shanghai') || tz.includes('chongqing')) return 'CN';
+    if (lang.includes('HK') || tz.includes('hong_kong')) return 'HK';
+    if (lang.includes('TW') || tz.includes('taipei')) return 'TW';
+    if (lang.includes('JP') || tz.includes('tokyo')) return 'JP';
+    if (lang.includes('KR') || tz.includes('seoul')) return 'KR';
+    if (lang.includes('SG') || tz.includes('singapore')) return 'SG';
+    if (lang.includes('GB') || tz.includes('london')) return 'GB';
+    if (lang.includes('DE') || tz.includes('berlin')) return 'DE';
+    return 'US';
+  }
+
+  const qp = new URLSearchParams(location.search);
+  const initialLang = qp.get('lang')
+    ? (qp.get('lang') === 'zh' ? 'zh' : 'en')
+    : (STATIC_BUNDLE && (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+
   let state = {
-    lang: (new URLSearchParams(location.search).get('lang') === 'zh') ? 'zh' : 'en',
+    lang: initialLang,
     privacy: false,
-    mode: new URLSearchParams(location.search).get('demo') === '1'
-      ? `demo:${new URLSearchParams(location.search).get('preset') || 'power'}`
-      : 'live',
+    country: qp.get('country') ? qp.get('country').toUpperCase() : detectDefaultCountry(),
+    lbTab: 'country', // 'country' | 'global' | 'regions'
+    mode: STATIC_BUNDLE
+      ? `demo:${qp.get('preset') || 'power'}`
+      : (qp.get('demo') === '1' ? `demo:${qp.get('preset') || 'power'}` : 'live'),
     report: null,
   };
 
@@ -89,6 +126,12 @@
     if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
     if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
     return String(Math.round(v));
+  }
+
+  function fmtM(m) {
+    const v = Number(m) || 0;
+    if (v >= 1000) return (v / 1000).toFixed(2) + 'B';
+    return v.toFixed(1) + 'M';
   }
 
   function fmtUsd(n) {
@@ -119,13 +162,38 @@
     $('privacyBtn').classList.toggle('active', state.privacy);
   }
 
+  function renderBanner(report) {
+    const banner = $('demoBanner');
+    if (report.meta.mode === 'demo' || STATIC_BUNDLE) {
+      banner.style.display = 'flex';
+      banner.innerHTML = state.lang === 'zh'
+        ? `<span><strong>交互式开源预览 Demo</strong> · 顶部可随时切换 3 套用户画像与 15 个国家/地区排行榜，点「导出账单排名卡」可直接生成分享图</span><span>本地实跑只需一行：<code>npx agent-ledger</code></span>`
+        : `<span><strong>Interactive Open-Source Demo</strong> · Switch between 3 developer presets &amp; 15 country leaderboards above, or export a 2x Receipt PNG</span><span>Run on your own machine: <code>npx agent-ledger</code></span>`;
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  function populateCountries(report) {
+    const sel = $('countrySelect');
+    const list = (report.leaderboard && report.leaderboard.countries) || [];
+    const cur = (report.leaderboard && report.leaderboard.selectedCountry && report.leaderboard.selectedCountry.code) || state.country;
+    state.country = cur;
+    sel.innerHTML = list.map(c => {
+      const label = state.lang === 'zh' ? `${c.flag} ${c.nameZh}` : `${c.flag} ${c.nameEn}`;
+      return `<option value="${esc(c.code)}" ${c.code === cur ? 'selected' : ''}>${esc(label)}</option>`;
+    }).join('');
+  }
+
   function renderKpis(report) {
     const s = report.summary;
     const d = report.doctor;
+    const lb = report.leaderboard;
     const effCloud = Math.max(s.apiEquivUsdMonth, s.apiEquivUsd30d);
     const roiVal = s.paybackMultiple !== null ? `${s.paybackMultiple}×` : fmtUsd(effCloud);
     const roiCls = s.paybackMultiple === null ? '' : s.paybackMultiple >= 1.5 ? 'green' : s.paybackMultiple >= 1 ? '' : 'red';
     const gradeCls = d.cacheGrade === 'A' ? 'green' : d.cacheGrade === 'B' ? '' : d.cacheGrade === 'C' ? 'amber' : d.cacheGrade === 'D' ? 'red' : '';
+    const cName = lb ? (state.lang === 'zh' ? lb.country.nameZh : lb.country.code) : '';
 
     const cards = [
       {
@@ -156,11 +224,13 @@
       },
       {
         label: t('kpiTokens'),
-        val: fmtTok(s.totalTokensAll),
-        cls: '',
-        sub: state.lang === 'zh'
-          ? `今日 ${fmtTok(s.totalTokensToday)} · 连续使用 ${s.streak.current} 天（最长 ${s.streak.longest} 天）`
-          : `Today ${fmtTok(s.totalTokensToday)} · ${s.streak.current}d streak (best ${s.streak.longest}d)`,
+        val: lb ? `Top ${lb.country.userTopPct}%` : fmtTok(s.totalTokens30d),
+        cls: 'blue',
+        sub: lb
+          ? (state.lang === 'zh'
+            ? `${lb.country.flag} ${cName}前 ${lb.country.userTopPct}% · 全球前 ${lb.global.userTopPct}% · 30d ${fmtTok(s.totalTokens30d)}`
+            : `${lb.country.flag} ${cName} Top ${lb.country.userTopPct}% · Global Top ${lb.global.userTopPct}% · ${fmtTok(s.totalTokens30d)}`)
+          : `Today ${fmtTok(s.totalTokensToday)}`,
       },
     ];
 
@@ -171,6 +241,114 @@
         <div class="kpi-sub">${esc(c.sub)}</div>
       </div>
     `).join('');
+  }
+
+  function renderLeaderboard(report) {
+    const lb = report.leaderboard;
+    if (!lb) return;
+    const isZh = state.lang === 'zh';
+    const c = lb.country;
+    const g = lb.global;
+    const cName = isZh ? c.nameZh : c.nameEn;
+
+    $('tabCountry').classList.toggle('active', state.lbTab === 'country');
+    $('tabGlobal').classList.toggle('active', state.lbTab === 'global');
+    $('tabRegions').classList.toggle('active', state.lbTab === 'regions');
+    $('tabCountry').textContent = isZh ? `${c.flag} ${cName}榜` : `${c.flag} ${c.code} Rank`;
+
+    $('lbHero').innerHTML = `
+      <div class="lb-stat highlight">
+        <div class="lb-stat-label">${isZh ? `${c.flag} ${cName} 排位（近 30 天）` : `${c.flag} ${cName} Rank (30d)`}</div>
+        <div class="lb-stat-val">${isZh ? `前 ${c.userTopPct}%` : `Top ${c.userTopPct}%`}</div>
+        <div class="lb-stat-sub">${isZh
+          ? `约第 #${c.userRank.toLocaleString()} / ${c.cohortSize.toLocaleString()} 人 · 超过当地 ${c.beatsPct}% 开发者`
+          : `Est. #${c.userRank.toLocaleString()} of ${c.cohortSize.toLocaleString()} · Beats ${c.beatsPct}% locally`}</div>
+        <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${Math.min(100, c.beatsPct)}%"></div></div>
+      </div>
+      <div class="lb-stat">
+        <div class="lb-stat-label">${isZh ? '🌐 全球总榜排位' : '🌐 Global Rank'}</div>
+        <div class="lb-stat-val">${isZh ? `前 ${g.userTopPct}%` : `Top ${g.userTopPct}%`}</div>
+        <div class="lb-stat-sub">${isZh
+          ? `第 #${g.userRank.toLocaleString()} / ${g.cohortSize.toLocaleString()} · 全球中位数的 ${g.vsMedianX}×`
+          : `#${g.userRank.toLocaleString()} of ${g.cohortSize.toLocaleString()} · ${g.vsMedianX}× global median`}</div>
+      </div>
+      <div class="lb-stat">
+        <div class="lb-stat-label">${isZh ? '🏅 当前算力段位' : '🏅 Builder Tier'}</div>
+        <div class="lb-stat-val">${esc(isZh ? c.tier.zh : c.tier.en)}</div>
+        <div class="lb-stat-sub">${isZh
+          ? `当地中位数 ${fmtM(c.median30dM)} · 你的近 30 天是当地 ${c.vsMedianX}×`
+          : `${c.code} median ${fmtM(c.median30dM)} · You are ${c.vsMedianX}× local median`}</div>
+      </div>
+    `;
+
+    if (state.lbTab === 'regions') {
+      $('lbTableWrap').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${isZh ? '国家 / 地区' : 'Country / Region'}</th>
+              <th class="num">${isZh ? '样本规模' : 'Cohort'}</th>
+              <th class="num">${isZh ? '30 天中位数' : '30d Median'}</th>
+              <th class="num">${isZh ? 'Top 10% 门槛' : 'Top 10% Bar'}</th>
+              <th class="num">${isZh ? '你放该国排名前' : 'Your Rank There'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${lb.countryRankings.map((r, i) => `
+              <tr class="${r.code === c.code ? 'row-you' : ''}" data-pick-country="${esc(r.code)}" style="cursor:pointer;">
+                <td>${i + 1}</td>
+                <td>${r.flag} <strong>${esc(isZh ? r.nameZh : r.nameEn)}</strong> ${r.code === c.code ? `<span class="you-pill">${isZh ? '当前' : 'SELECTED'}</span>` : ''}</td>
+                <td class="num">${r.cohortSize.toLocaleString()}</td>
+                <td class="num">${fmtM(r.median30dM)}</td>
+                <td class="num">${fmtM(r.p90M)}</td>
+                <td class="num"><strong>Top ${r.userTopPctIfHere}%</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      $('lbTableWrap').querySelectorAll('[data-pick-country]').forEach(tr => {
+        tr.addEventListener('click', () => switchCountry(tr.dataset.pickCountry));
+      });
+    } else {
+      const rows = state.lbTab === 'global' ? g.rows : c.rows;
+      $('lbTableWrap').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${isZh ? '开发者（匿名代号）' : 'Builder Handle'}</th>
+              <th>${isZh ? '主力工具栈' : 'Primary Stack'}</th>
+              <th class="num">${isZh ? '30 天 Token' : '30d Tokens'}</th>
+              <th class="num">${isZh ? '订阅 ROI' : 'Sub ROI'}</th>
+              <th class="num">${isZh ? '本地分流' : 'Local %'}</th>
+              <th class="num">${isZh ? '段位百分位' : 'Percentile'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr class="${r.isUser ? 'row-you' : ''}">
+                <td>${r.boardPos}</td>
+                <td>
+                  ${r.flag || c.flag} <strong>${esc(r.handle)}</strong>
+                  ${r.isUser ? `<span class="you-pill">${isZh ? '你' : 'YOU'}</span>` : ''}
+                </td>
+                <td><span class="tag">${esc(r.stack)}</span></td>
+                <td class="num"><strong>${fmtM(r.tokens30dM)}</strong></td>
+                <td class="num">${r.roiX ? r.roiX + '×' : '—'}</td>
+                <td class="num">${r.localPct}%</td>
+                <td class="num">Top ${r.topPct}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    $('lbFoot').innerHTML = isZh
+      ? `<span>ℹ️ 默认使用纯本地 2026 基准分布计算（零联网上报）。启用匿名上榜仅上传国家码与 5 个纯数字指标，绝不上传提示词或路径。</span><span>点击右上角「导出账单排名卡 PNG」可把全球 &amp; ${cName}前 ${c.userTopPct}% 印在分享图上</span>`
+      : `<span>ℹ️ Calculated 100% locally against calibrated 2026 builder cohorts (zero network calls). Opt-in live sync sends only 5 anonymous numbers.</span><span>Click "Export Receipt PNG" to stamp Global Top ${g.userTopPct}% &amp; ${c.code} Top ${c.userTopPct}% on your card.</span>`;
   }
 
   function renderDoctor(report) {
@@ -195,7 +373,7 @@
 
   function renderSubscriptions(report) {
     $('subTotalPill').textContent = `${fmtUsd(report.summary.monthlySubscriptionUsd)}/mo`;
-    const isDemo = report.meta.mode === 'demo';
+    const isDemo = report.meta.mode === 'demo' || Boolean(STATIC_BUNDLE);
     const audits = report.subscriptions.audits || [];
     const catalog = report.subscriptions.catalog || [];
 
@@ -221,7 +399,7 @@
             <div class="sub-name">${esc(a.name)}</div>
             <div class="sub-meta">${esc(metaLine)}</div>
           </div>
-          <select class="sub-select" data-provider="${esc(a.provider)}" ${isDemo ? 'disabled title="Switch to Live mode to save plans"' : ''}>
+          <select class="sub-select" data-provider="${esc(a.provider)}" ${isDemo ? 'disabled title="Available in Live Local Scan mode"' : ''}>
             ${opts}
           </select>
           <span class="pill ${pillCls}">${esc(stText)}</span>
@@ -237,7 +415,7 @@
           await fetch('/api/config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscriptions: nextSubs }),
+            body: JSON.stringify({ subscriptions: nextSubs, country: state.country }),
           });
           showToast(t('toastSaved'));
           loadReport();
@@ -443,7 +621,10 @@
   function renderAll() {
     applyStaticI18n();
     if (!state.report) return;
+    renderBanner(state.report);
+    populateCountries(state.report);
     renderKpis(state.report);
+    renderLeaderboard(state.report);
     renderDoctor(state.report);
     renderSubscriptions(state.report);
     renderQuotas(state.report);
@@ -453,13 +634,45 @@
     renderModels(state.report);
   }
 
+  async function switchCountry(code) {
+    state.country = code;
+    if (!STATIC_BUNDLE && !state.mode.startsWith('demo:')) {
+      try {
+        await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ country: code }),
+        });
+      } catch {}
+    }
+    if (state.lbTab === 'regions') state.lbTab = 'country';
+    showToast(t('toastSaved'));
+    loadReport();
+  }
+
   async function loadReport() {
+    if (STATIC_BUNDLE) {
+      const preset = state.mode.startsWith('demo:') ? state.mode.split(':')[1] : 'power';
+      const byPreset = STATIC_BUNDLE.presets[preset] || STATIC_BUNDLE.presets.power;
+      state.report = byPreset[state.country] || byPreset.US;
+      renderAll();
+      return;
+    }
+
     const isDemo = state.mode.startsWith('demo:');
     const preset = isDemo ? state.mode.split(':')[1] : 'power';
-    const url = isDemo ? `/api/report?demo=1&preset=${encodeURIComponent(preset)}` : '/api/report';
+    const url = isDemo
+      ? `/api/report?demo=1&preset=${encodeURIComponent(preset)}&country=${encodeURIComponent(state.country)}`
+      : `/api/report?country=${encodeURIComponent(state.country)}`;
     const res = await fetch(url);
     state.report = await res.json();
     renderAll();
+  }
+
+  // Hide Live option in standalone static bundle
+  if (STATIC_BUNDLE) {
+    const liveOpt = $('modeSelect').querySelector('option[value="live"]');
+    if (liveOpt) liveOpt.remove();
   }
 
   $('modeSelect').value = state.mode;
@@ -467,6 +680,11 @@
     state.mode = e.target.value;
     loadReport();
   });
+  $('countrySelect').addEventListener('change', e => switchCountry(e.target.value));
+  $('tabCountry').addEventListener('click', () => { state.lbTab = 'country'; renderLeaderboard(state.report); });
+  $('tabGlobal').addEventListener('click', () => { state.lbTab = 'global'; renderLeaderboard(state.report); });
+  $('tabRegions').addEventListener('click', () => { state.lbTab = 'regions'; renderLeaderboard(state.report); });
+
   $('privacyBtn').addEventListener('click', () => {
     state.privacy = !state.privacy;
     renderAll();
@@ -479,6 +697,44 @@
     if (!state.report) return;
     window.AgentLedgerCard.exportReceiptPng(state.report, state.lang);
     showToast(t('toastExported'));
+  });
+
+  // Badge Modal
+  $('badgeBtn').addEventListener('click', () => {
+    if (!state.report) return;
+    const svg = window.AgentLedgerCard.buildProfileBadgeSvg(state.report);
+    $('badgePreview').innerHTML = svg;
+    $('modalCode').style.display = 'none';
+    $('badgeModal').style.display = 'grid';
+  });
+  $('closeBadgeModal').addEventListener('click', () => { $('badgeModal').style.display = 'none'; });
+  $('badgeModal').addEventListener('click', e => {
+    if (e.target === $('badgeModal')) $('badgeModal').style.display = 'none';
+  });
+  $('downloadSvgBtn').addEventListener('click', () => {
+    if (!state.report) return;
+    const svg = window.AgentLedgerCard.buildProfileBadgeSvg(state.report);
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'agent-ledger-badge.svg';
+    a.click();
+    showToast(t('toastExported'));
+  });
+  $('copyMdBtn').addEventListener('click', () => {
+    const md = `[![Agent Ledger AI Stats](./agent-ledger-badge.svg)](https://github.com/jeffkk23/agent-ledger)`;
+    $('modalCode').textContent = md;
+    $('modalCode').style.display = 'block';
+    if (navigator.clipboard) navigator.clipboard.writeText(md).catch(() => {});
+    showToast(t('toastCopied'));
+  });
+  $('copyPayloadBtn').addEventListener('click', () => {
+    if (!state.report || !state.report.leaderboard) return;
+    const json = JSON.stringify(state.report.leaderboard.optInPayloadPreview, null, 2);
+    $('modalCode').textContent = json;
+    $('modalCode').style.display = 'block';
+    if (navigator.clipboard) navigator.clipboard.writeText(json).catch(() => {});
+    showToast(t('toastCopied'));
   });
 
   loadReport();

@@ -3,6 +3,7 @@
 
 const { spawn } = require('child_process');
 const { runLiveScan, runDemoReport } = require('../src/index');
+const { renderAsciiReceipt } = require('../src/core/ascii-card');
 const { startServer } = require('../src/server');
 
 function parseArgs(argv) {
@@ -10,7 +11,9 @@ function parseArgs(argv) {
     port: Number(process.env.AGENT_LEDGER_PORT || 18933),
     demo: false,
     preset: 'power',
+    country: 'US',
     json: false,
+    card: false,
     noOpen: false,
     help: false,
   };
@@ -18,10 +21,12 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--demo') args.demo = true;
     else if (a === '--json') args.json = true;
+    else if (a === '--card') args.card = true;
     else if (a === '--no-open') args.noOpen = true;
     else if (a === '-h' || a === '--help') args.help = true;
     else if (a === '--port' && argv[i + 1]) args.port = Number(argv[++i]) || 18933;
     else if (a === '--preset' && argv[i + 1]) args.preset = String(argv[++i]);
+    else if (a === '--country' && argv[i + 1]) args.country = String(argv[++i]).toUpperCase();
   }
   return args;
 }
@@ -42,7 +47,7 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(`
-Agent Ledger — Local-first AI Token Ledger, Subscription ROI Auditor & Waste Doctor
+Agent Ledger — Local-first AI Token Ledger, Subscription ROI Auditor & Global/Country Leaderboard
 
 Usage:
   npx agent-ledger [options]
@@ -50,6 +55,8 @@ Usage:
 Options:
   --demo              Launch with realistic sample data (no local logs needed)
   --preset <name>     Demo preset: power | overpaying | local (default: power)
+  --country <code>    Country/region code for leaderboard (e.g. US, CN, JP, GB, SG)
+  --card              Print crisp ASCII spend receipt + rank card in terminal and exit
   --port <number>     Local port (default: 18933)
   --json              Print full JSON audit report to stdout and exit
   --no-open           Start server without opening a browser tab
@@ -58,8 +65,18 @@ Options:
     process.exit(0);
   }
 
+  if (opts.card) {
+    const report = opts.demo
+      ? runDemoReport({ preset: opts.preset, country: opts.country })
+      : runLiveScan();
+    console.log(renderAsciiReceipt(report));
+    process.exit(0);
+  }
+
   if (opts.json) {
-    const report = opts.demo ? runDemoReport({ preset: opts.preset }) : runLiveScan();
+    const report = opts.demo
+      ? runDemoReport({ preset: opts.preset, country: opts.country })
+      : runLiveScan();
     console.log(JSON.stringify(report, null, 2));
     process.exit(0);
   }

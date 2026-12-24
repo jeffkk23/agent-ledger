@@ -74,9 +74,15 @@ function startServer({ host = '127.0.0.1', port = 18933, demo = false, preset = 
       try {
         const forceDemo = demo || url.searchParams.get('demo') === '1';
         const activePreset = url.searchParams.get('preset') || preset;
-        const report = forceDemo
-          ? runDemoReport({ preset: activePreset })
-          : runLiveScan({ dataDir });
+        const countryParam = url.searchParams.get('country') || null;
+        let report;
+        if (forceDemo) {
+          report = runDemoReport({ preset: activePreset, country: countryParam || 'US' });
+        } else {
+          const cfg = loadConfig(dataDir);
+          if (countryParam) cfg.country = countryParam;
+          report = runLiveScan({ dataDir, configOverride: cfg });
+        }
         sendJson(res, 200, report);
       } catch (e) {
         sendJson(res, 500, { error: e.message });

@@ -1,22 +1,26 @@
 # Agent Ledger
 
-**纯本地 AI 订阅回本审计 · Token 浪费体检医生 · 跨工具算力总账**
+**纯本地 AI 订阅回本审计 · Token 浪费体检医生 · 全球与国家 Token 排行榜**
 
-[English](./README.md) · [冲星路线图](./docs/PROGRAM_ROADMAP.md) · 姊妹项目：[Agent Office](https://github.com/jeffkk23/agent-office)
+[English](./README.md) · [离线交互 Demo](./docs/index.html) · [冲星路线图](./docs/PROGRAM_ROADMAP.md) · 姊妹项目：[Agent Office](https://github.com/jeffkk23/agent-office)
 
 ---
 
 市面上大多数 Token 统计工具只告诉你「昨天烧了 4,800 万 Token」。
-**Agent Ledger** 直接回答重度 AI 玩家最关心的 4 个现实问题：
+**Agent Ledger** 直接回答重度 AI 玩家最关心的 5 个现实问题：
 
-1. **我每月花 $100–$400 买的多个 AI 订阅，到底回本了没？哪个在吃灰？**
-   在页面直接勾选你的真实套餐（Claude Pro/Max、ChatGPT Plus/Pro、Google AI Pro/Ultra、Cursor 等），实时计算近 30 天回本倍数，揪出吃灰订阅提醒降档或退订。
-2. **我的 Token 到底漏在了哪里？**
-   内置 **Token 浪费体检医生**：给近 30 天缓存命中率打分（`A–D`），定位未压缩的长对话烧钱黑洞，并估算每月可省美元。
-3. **本地大模型帮我省了多少真金白银？**
-   同时扫描 LM Studio（内置 `cache_read` 防双算去重）与 Ollama，按公开开源 API 中位价核算本地算力省下的真实美元。
-4. **一键导出 2x 高清隐私脱敏「AI 算力账单卡」PNG**
-   自动剥离全部项目名与会话标题，可直接分享到 X / Reddit / 小红书 / 朋友圈。
+1. **我的 AI 用量在全球和本国到底排前百分之多少？**
+   内置 **全球总榜 + 15 个国家/地区分榜**（美国、中国大陆、日本、英国、德国、新加坡、加拿大、韩国、印度、法国、澳大利亚、中国香港、中国台湾、荷兰、巴西）。切换所在国家立刻看到你在当地的排位百分比、超过多少当地开发者，以及与当地中位数的倍数差（100% 本地测算，匿名上榜可选）。
+2. **我每月花 $100–$400 买的多个 AI 订阅，到底回本了没？哪个在吃灰？**
+   勾选真实套餐，实时核验回本倍数，揪出吃灰订阅并计算退订/降档可省美元。
+3. **我的 Token 到底漏在了哪里？**
+   内置 **Token 浪费体检医生**：给近 30 天缓存命中率打分（`A–D`），定位失控烧钱会话并开出可省美元处方。
+4. **本地大模型帮我省了多少真金白银？**
+   自动扫描 LM Studio（内置 `cache_read` 防双算去重）与 Ollama，折算本地算力真实省下的云端费用。
+5. **一键导出社交传播凭证（零隐私泄露）**
+   - **2x Retina 脱敏账单排名卡 PNG**：自动印上 `ROI 倍数 + 本地省钱 + 全球前 X% + 本国前 X%`
+   - **GitHub 主页 SVG 徽章**：一键下载或复制 Markdown 嵌入个人主页
+   - **终端 ASCII 账单卡**：命令行敲 `npx agent-ledger --card` 1 秒出图
 
 ## 3 秒启动（零第三方依赖 · Node >= 18）
 
@@ -24,21 +28,12 @@
 # 扫描本机真实日志（100% 离线只读）
 npx agent-ledger
 
-# 无需任何本机日志，直接体验 3 套真实画像 Demo
-npx agent-ledger --demo
-npx agent-ledger --demo --preset overpaying
-npx agent-ledger --demo --preset local
+# 终端直接输出 ASCII 账单与排名卡
+npx agent-ledger --card
 
-# 输出标准 JSON 审计报告
-npx agent-ledger --json
+# 无需任何本机日志，直接体验 3 套画像 + 指定国家榜
+npx agent-ledger --demo --preset overpaying --country CN
 ```
-
-## 隐私与安全铁律
-
-- **零外网请求**：仅监听 `127.0.0.1`，无遥测、无上报。
-- **纯只读扫描**：绝不改写任何工具的本地目录与日志。
-- **零凭证接触**：绝不读取账号 Cookie、API Key 或完整聊天正文。
-- **单调防丢账本**：原子双备份落盘，原工具清理旧日志也不会导致历史归零。
 
 ## 开源协议
 

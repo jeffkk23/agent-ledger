@@ -8,6 +8,7 @@ const {
   getTierInfo,
 } = require('./pricing');
 const { toLocalDate, emptyBucket, addBucket, computeStreak } = require('./utils');
+const { buildLeaderboard } = require('./leaderboard');
 
 /**
  * Core Analytics Engine:
@@ -340,9 +341,35 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
     }))
     .sort((a, b) => b.total - a.total);
 
+  const summary = {
+    totalTokensAll: totalAll,
+    netTokensAll: netAll,
+    totalTokensMonth: totalMonth,
+    totalTokens30d: total30d,
+    totalTokensToday: totalToday,
+    apiEquivUsdAll: round2(apiEquivAll),
+    apiEquivUsdMonth: round2(apiEquivMonth),
+    apiEquivUsd30d: round2(apiEquiv30d),
+    apiEquivUsdToday: round2(apiEquivToday),
+    monthlySubscriptionUsd: monthlySubTotal,
+    paybackMultiple: totalPaybackX,
+    weightedWeeklyUtilPct,
+    localSavedUsdAll: round2(localSavedAll),
+    localSavedUsdMonth: round2(localSavedMonth),
+    localSavedRangeUsd: { low: round2(localSavedLow), mid: round2(localSavedAll), high: round2(localSavedHigh) },
+    localOffloadPct7d,
+    streak,
+  };
+
+  const leaderboard = buildLeaderboard({
+    summary,
+    platforms: activePlatforms,
+    config,
+  });
+
   return {
     meta: {
-      version: '0.1.0',
+      version: '0.2.0',
       mode,
       presetKey,
       generatedAt: new Date(nowMs).toISOString(),
@@ -350,25 +377,8 @@ function buildReport({ sessions, quotas = [], config, mode = 'live', presetKey =
       currentMonth,
       sessionCount: (sessions || []).length,
     },
-    summary: {
-      totalTokensAll: totalAll,
-      netTokensAll: netAll,
-      totalTokensMonth: totalMonth,
-      totalTokens30d: total30d,
-      totalTokensToday: totalToday,
-      apiEquivUsdAll: round2(apiEquivAll),
-      apiEquivUsdMonth: round2(apiEquivMonth),
-      apiEquivUsd30d: round2(apiEquiv30d),
-      apiEquivUsdToday: round2(apiEquivToday),
-      monthlySubscriptionUsd: monthlySubTotal,
-      paybackMultiple: totalPaybackX,
-      weightedWeeklyUtilPct,
-      localSavedUsdAll: round2(localSavedAll),
-      localSavedUsdMonth: round2(localSavedMonth),
-      localSavedRangeUsd: { low: round2(localSavedLow), mid: round2(localSavedAll), high: round2(localSavedHigh) },
-      localOffloadPct7d,
-      streak,
-    },
+    summary,
+    leaderboard,
     subscriptions: {
       catalog: SUBSCRIPTION_CATALOG,
       selected: subscriptions,

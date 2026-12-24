@@ -22,9 +22,11 @@ function runLiveScan({ dataDir = DEFAULT_DATA_DIR, configOverride = null } = {})
   return report;
 }
 
-function runDemoReport({ preset = 'power', configOverride = null } = {}) {
+function runDemoReport({ preset = 'power', country = 'US', configOverride = null } = {}) {
   const demo = buildDemoState(preset);
   const config = {
+    country: (configOverride && configOverride.country) || country || 'US',
+    handle: (configOverride && configOverride.handle) || 'you (demo)',
     subscriptions: (configOverride && configOverride.subscriptions) || demo.subscriptions,
   };
   const report = buildReport({

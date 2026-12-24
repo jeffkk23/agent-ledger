@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agent Ledger — AI Subscription ROI & Token Waste Auditor</title>
+  <title>Agent Ledger — AI Subscription ROI, Waste Doctor &amp; Global/Country Leaderboard</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,8 +12,8 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">AL</div>
         <div>
-          <h1 class="brand-title">Agent Ledger <span class="ver">v0.1</span></h1>
-          <p class="brand-sub" data-i18n="subtitle">Local-first AI subscription ROI auditor &amp; token waste doctor</p>
+          <h1 class="brand-title">Agent Ledger <span class="ver">v0.2</span></h1>
+          <p class="brand-sub" data-i18n="subtitle">Local-first AI subscription ROI auditor, waste doctor &amp; global/country leaderboard</p>
         </div>
       </div>
 
@@ -24,15 +24,40 @@
           <option value="demo:overpaying">Demo · Over-Payer ($420/mo)</option>
           <option value="demo:local">Demo · Local GPU Hybrid ($40/mo)</option>
         </select>
+        <select id="countrySelect" class="ctrl-select" aria-label="Country or Region"></select>
         <button id="privacyBtn" class="ctrl-btn" type="button" data-i18n="privacyOff">Privacy: Off</button>
+        <button id="badgeBtn" class="ctrl-btn" type="button" data-i18n="embedBadge">GitHub SVG Badge</button>
         <button id="shareBtn" class="ctrl-btn ctrl-primary" type="button" data-i18n="exportCard">Export Receipt PNG</button>
         <button id="langBtn" class="ctrl-btn" type="button">中文</button>
       </div>
     </header>
 
+    <div id="demoBanner" class="demo-banner" style="display:none;"></div>
+
     <section id="kpiGrid" class="kpi-grid"></section>
 
     <main class="main-grid">
+      <!-- Global & Country Leaderboard (Flagship Social & Benchmark Engine) -->
+      <section class="card card-span-2 leaderboard-card">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="lbTitle">Global &amp; Country Token Leaderboard</h2>
+            <p class="muted" data-i18n="lbSub">See where your 30-day AI output ranks globally and in your country — 100% local calculation, opt-in publishing</p>
+          </div>
+          <div class="lb-head-right">
+            <div class="seg-tabs" role="tablist">
+              <button id="tabCountry" class="seg-tab active" type="button" data-i18n="tabCountry">My Country</button>
+              <button id="tabGlobal" class="seg-tab" type="button" data-i18n="tabGlobal">Global Top</button>
+              <button id="tabRegions" class="seg-tab" type="button" data-i18n="tabRegions">By Country</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="lbHero" class="lb-hero"></div>
+        <div id="lbTableWrap" class="table-wrap"></div>
+        <div id="lbFoot" class="lb-foot"></div>
+      </section>
+
       <section class="card card-span-2">
         <div class="card-head">
           <div>
@@ -114,8 +139,26 @@
 
     <footer class="footer">
       <span>100% local read-only scan · zero telemetry · zero prompt storage</span>
-      <span>Part of the open-source solo-builder suite: <a href="https://github.com/jeffkk23/agent-office" target="_blank" rel="noreferrer">Agent Office</a> · <a href="https://github.com/jeffkk23/agent-ledger" target="_blank" rel="noreferrer">Agent Ledger</a></span>
+      <span>Open-source solo-builder suite: <a href="https://github.com/jeffkk23/agent-office" target="_blank" rel="noreferrer">Agent Office</a> · <a href="https://github.com/jeffkk23/agent-ledger" target="_blank" rel="noreferrer">Agent Ledger</a></span>
     </footer>
+  </div>
+
+  <!-- GitHub SVG Badge Modal -->
+  <div id="badgeModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="badgeModalTitle">GitHub Profile SVG Badge</h3>
+        <button id="closeBadgeModal" class="ctrl-btn" type="button">✕</button>
+      </div>
+      <p class="muted" id="badgeModalSub" style="margin:0 0 12px;">Privacy-safe vector card you can embed in your GitHub Profile README.</p>
+      <div id="badgePreview" class="badge-preview"></div>
+      <div class="modal-actions">
+        <button id="downloadSvgBtn" class="ctrl-btn ctrl-primary" type="button">Download SVG</button>
+        <button id="copyMdBtn" class="ctrl-btn" type="button">Copy README Markdown</button>
+        <button id="copyPayloadBtn" class="ctrl-btn" type="button">Inspect Opt-In Sync JSON</button>
+      </div>
+      <pre id="modalCode" class="modal-code" style="display:none;"></pre>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -11,6 +11,8 @@ const DEFAULT_CONFIG = {
     antigravity: 'pro',
     cursor: 'none',
   },
+  country: 'US',
+  handle: 'you (local)',
   currency: 'USD',
   privacyMode: false,
   lang: 'en',
