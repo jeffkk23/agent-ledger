@@ -1,0 +1,47 @@
+{
+  "name": "agent-ledger",
+  "version": "0.1.0",
+  "description": "Local-first AI token ledger, subscription ROI auditor, and token-waste doctor for Claude Code, Codex, Antigravity/Gemini, Cursor, OpenCode, LM Studio, and Ollama.",
+  "license": "MIT",
+  "author": "Jeff Feng <https://github.com/jeffkk23>",
+  "homepage": "https://github.com/jeffkk23/agent-ledger",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jeffkk23/agent-ledger.git"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "tokens",
+    "claude-code",
+    "codex",
+    "cursor",
+    "antigravity",
+    "ollama",
+    "lm-studio",
+    "cost-tracker",
+    "usage-dashboard",
+    "subscription-roi"
+  ],
+  "bin": {
+    "agent-ledger": "./bin/cli.js"
+  },
+  "main": "./src/index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node ./bin/cli.js",
+    "demo": "node ./bin/cli.js --demo",
+    "scan": "node ./bin/cli.js --json",
+    "test": "node --test tests/*.test.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "web/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ]
+}

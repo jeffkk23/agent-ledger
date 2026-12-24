@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+data/
+*.ledger.json
+*.lastgood.json
+*.log
+.env
