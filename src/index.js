@@ -1,12 +1,14 @@
 'use strict';
 
 const path = require('path');
+const os = require('os');
 const { loadLedger, saveLedger, loadConfig, saveConfig } = require('./core/ledger');
 const { scanAllProviders, readAllQuotas } = require('./providers');
 const { buildReport } = require('./core/analytics');
 const { buildDemoState, DEMO_PRESETS } = require('./core/demo-data');
 
-const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
+// Store user's private local ledger/config in ~/.agent-ledger so the repo folder stays 100% clean
+const DEFAULT_DATA_DIR = path.join(process.env.USERPROFILE || process.env.HOME || os.homedir(), '.agent-ledger');
 
 function runLiveScan({ dataDir = DEFAULT_DATA_DIR, configOverride = null } = {}) {
   const { ledger, healthy } = loadLedger(dataDir);
